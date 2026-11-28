@@ -1,0 +1,11 @@
+# QNX licensing and local state
+.qnx/
+*.lic
+license/
+# Build output
+qnx/build/
+qnx/out/
+node_modules/
+dist/
+*.vmdk
+*.ifs
