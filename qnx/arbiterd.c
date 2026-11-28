@@ -23,6 +23,8 @@
 
 #include "../core/arbiter.h"
 #include "../core/wire.h"
+#include "lifeline_msg.h"
+#include <sys/dispatch.h>
 
 #define PULSE_CODE_TICK (_PULSE_CODE_MINAVAIL + 1)
 
@@ -119,6 +121,11 @@ int main(int argc, char **argv) {
     uint32_t tick = 0, misses = 0, worst_late = 0, stale_ticks = 0;
     uint64_t prev_woke = 0;
 
+    int cls_coid = -1;
+    ll_class cls = {LL_OCC_NONE, 0.0f, 0.0f, 0.0f, 0.0f};
+    bool cls_ok = false;
+    uint32_t cls_us = 0;
+
     printf("arbiterd: running at priority %d, period %d ms, reporting to %s:%d\n", opt.priority, opt.period_ms,
            opt.host, LL_PORT_REPORT);
     fflush(stdout);
@@ -144,7 +151,7 @@ int main(int argc, char **argv) {
             ssize_t n = recvfrom(sock, &f, sizeof f, MSG_DONTWAIT, NULL, NULL);
             if (n < 0) break;
             if (n == (ssize_t)sizeof f && f.magic == LL_WIRE_FRAME_MAGIC) {
-                if (have_frame && f.seq < frame.seq) {
+                if (have_frame && (f.seq < frame.seq || f.t_ms + 5000u < frame.t_ms)) {
                     /* A new scenario started on the vehicle side: fresh arbiter state and statistics. */
                     ll_init(&state);
                     memset(&out, 0, sizeof out);
@@ -164,6 +171,28 @@ int main(int argc, char **argv) {
 
         if (have_frame && !stale) {
             frame_to_inputs(&frame, &in);
+            /* Ask the classifier service (native QNX message passing, priority inherited). */
+            if (cls_coid == -1) cls_coid = name_open(LL_CLASSIFIER_NAME, 0);
+            cls_ok = false;
+            if (cls_coid != -1) {
+                ll_msg_classify req;
+                req.hdr.type = LL_MSG_CLASSIFY;
+                req.hdr.subtype = 0;
+                memcpy(req.wave, frame.radar_wave, sizeof req.wave);
+                ll_msg_class_reply rep;
+                uint64_t c0 = ClockCycles();
+                if (MsgSend(cls_coid, &req, sizeof req, &rep, sizeof rep) == -1) {
+                    name_close(cls_coid); /* the service died: reconnect on the next tick */
+                    cls_coid = -1;
+                } else {
+                    cls = rep.result;
+                    cls_ok = true;
+                }
+                cls_us = (uint32_t)((ClockCycles() - c0) * 1000000u / cps);
+            }
+            /* Without a fresh verdict the arbiter keeps the last one: it never invents an occupant. */
+            in.occupant = cls.occupant;
+            in.occupant_conf = cls.confidence;
             ll_step(&state, &in, &out);
         }
 
@@ -193,6 +222,13 @@ int main(int argc, char **argv) {
         r.worst_late_us = worst_late;
         r.deadline_misses = misses;
         r.period_us = (uint32_t)opt.period_ms * 1000u;
+        r.occupant = (uint8_t)cls.occupant;
+        r.occupant_conf_pct = (uint8_t)(cls.confidence * 100.0f);
+        r.periodicity_pct = (uint8_t)(cls.periodicity * 100.0f);
+        r.classifier_ok = cls_ok ? 1 : 0;
+        r.breaths_per_min = cls.breaths_per_min;
+        r.motion_rms_mm = cls.rms_mm;
+        r.classifier_us = cls_us;
         sendto(sock, &r, sizeof r, 0, (struct sockaddr *)&peer, sizeof peer);
     }
 }

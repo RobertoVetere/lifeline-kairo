@@ -1,0 +1,41 @@
+:name: Lifeline vehicle network
+:description: Five STM32L552 ECUs running Lifeline firmware on one CAN FD bus; the gateway's USART1 is the host link.
+
+$fw?=@ecu/build
+$mips?=5
+emulation CreateCANHub "vehicleBus"
+
+mach create "radar"
+machine LoadPlatformDescription @platforms/cpus/stm32l552.repl
+cpu PerformanceInMips $mips
+sysbus LoadELF $fw/ecu-radar.elf
+connector Connect sysbus.fdcan1 vehicleBus
+
+mach create "climate"
+machine LoadPlatformDescription @platforms/cpus/stm32l552.repl
+cpu PerformanceInMips $mips
+sysbus LoadELF $fw/ecu-climate.elf
+connector Connect sysbus.fdcan1 vehicleBus
+
+mach create "body"
+machine LoadPlatformDescription @platforms/cpus/stm32l552.repl
+cpu PerformanceInMips $mips
+sysbus LoadELF $fw/ecu-body.elf
+connector Connect sysbus.fdcan1 vehicleBus
+
+mach create "power"
+machine LoadPlatformDescription @platforms/cpus/stm32l552.repl
+cpu PerformanceInMips $mips
+sysbus LoadELF $fw/ecu-power.elf
+connector Connect sysbus.fdcan1 vehicleBus
+
+mach create "gateway"
+machine LoadPlatformDescription @platforms/cpus/stm32l552.repl
+cpu PerformanceInMips $mips
+sysbus LoadELF $fw/ecu-gateway.elf
+connector Connect sysbus.fdcan1 vehicleBus
+emulation CreateServerSocketTerminal 3456 "gatewayLink" false
+connector Connect sysbus.usart1 gatewayLink
+
+emulation SetGlobalQuantum "0.001"
+

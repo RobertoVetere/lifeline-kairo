@@ -36,12 +36,14 @@ static pid_t start(child *c) {
 int main(int argc, char **argv) {
     const char *host = argc > 1 ? argv[1] : "10.0.2.2";
     const char *dir = argc > 2 ? argv[2] : "/system/bin";
-    char arb[128], inf[128];
+    char arb[128], inf[128], cls[128];
+    snprintf(cls, sizeof cls, "%s/lifeline-classifierd", dir);
     snprintf(arb, sizeof arb, "%s/lifeline-arbiterd", dir);
     snprintf(inf, sizeof inf, "%s/lifeline-infotainmentd", dir);
     char *arb_argv[] = {arb, "-h", (char *)host, "-P", "60", "-T", "50", NULL};
     char *inf_argv[] = {inf, "20", NULL};
-    child kids[] = {{"arbiterd", arb_argv, -1, 0}, {"infotainmentd", inf_argv, -1, 0}};
+    char *cls_argv[] = {cls, NULL};
+    child kids[] = {{"classifierd", cls_argv, -1, 0}, {"arbiterd", arb_argv, -1, 0}, {"infotainmentd", inf_argv, -1, 0}};
     const int n = (int)(sizeof kids / sizeof kids[0]);
 
     for (int i = 0; i < n; i++) kids[i].pid = start(&kids[i]);

@@ -38,6 +38,7 @@ typedef struct {
     uint8_t vehicle;
     uint8_t place;
     uint8_t pad[3];
+    int8_t radar_wave[64];    /* 8 s of chest micro-motion at 8 Hz, 0.05 mm steps (LL_WAVE_*) */
 } ll_wire_frame;
 
 /** Decision report: the arbiter's outputs plus the timing evidence of the tick that produced them. */
@@ -60,6 +61,13 @@ typedef struct {
     uint32_t worst_late_us;   /* worst period jitter in this session */
     uint32_t deadline_misses; /* ticks that missed their slot or overran their period */
     uint32_t period_us;
+    uint8_t occupant;         /* classifier verdict (ll_occupant) */
+    uint8_t occupant_conf_pct;
+    uint8_t periodicity_pct;
+    uint8_t classifier_ok;    /* 0 when classifierd did not answer this tick */
+    float breaths_per_min;
+    float motion_rms_mm;
+    uint32_t classifier_us;   /* round trip of the MsgSend to classifierd */
 } ll_wire_report;
 #pragma pack(pop)
 

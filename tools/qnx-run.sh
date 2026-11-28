@@ -9,7 +9,7 @@ cd "$WORK"
 ACCEL=(-cpu max)
 if [ -w /dev/kvm ]; then ACCEL=(-enable-kvm -cpu host); fi
 rm -f output/console.log
-qemu-system-x86_64 "${ACCEL[@]}" -smp 2 -m 1G \
+${QNX_PIN:+taskset -c $QNX_PIN} qemu-system-x86_64 "${ACCEL[@]}" -smp "${QNX_CPUS:-2}" -m 1G \
   -drive file=output/disk-qemu.vmdk,if=ide,id=drv0 \
   -netdev user,id=net0,hostfwd=udp::5100-:5100,hostfwd=udp::5102-:5102 \
   -device virtio-net-pci,netdev=net0 \

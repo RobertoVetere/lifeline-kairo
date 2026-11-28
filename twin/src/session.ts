@@ -38,6 +38,37 @@ export type Tick = {
   worst_late_us: number
   misses: number
   period_us: number
+  /** Classifier verdict computed on QNX (absent in older sessions). */
+  cls?: number
+  cls_conf?: number
+  cls_per?: number
+  cls_ok?: number
+  cls_bpm?: number
+  cls_rms?: number
+  cls_us?: number
+  /** What the ECUs on the CAN bus reported (absent when recorded without the vehicle network). */
+  ecu?: EcuView
+}
+
+/** ECU state as seen on the CAN bus at a tick. */
+export type EcuView = {
+  duty: number
+  fan: number
+  mode: number
+  setpoint: number
+  window: number
+  horn: number
+  lights: number
+  ecall: number
+  notes: number
+  engine: number
+  refused: number
+  radar_seq: number
+  frames: number
+  x210: string
+  x311: string
+  x410: string
+  x121: string
 }
 
 /** A fault injected during the session. */

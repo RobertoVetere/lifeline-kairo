@@ -46,6 +46,11 @@ static run_summary run(const char *id) {
     const uint32_t dt = 50u;
     while (p.t_ms < sc->duration_ms) {
         ll_sense(&p, sc, &in);
+        int8_t wave[LL_WAVE_LEN];
+        ll_radar_window(&p, sc, wave);
+        ll_class cls = ll_classify(wave);
+        in.occupant = cls.occupant; /* the arbiter only knows what the classifier says */
+        in.occupant_conf = cls.confidence;
         ll_step(&s, &in, &out);
         if (out.stage > r.max_stage) r.max_stage = out.stage;
         if (!r.warn_ms && out.stage >= LL_STAGE_WARN_CARER) r.warn_ms = p.t_ms;
@@ -108,6 +113,27 @@ static void test_scenarios(void) {
     CHECK(back.end_stage == LL_STAGE_IDLE, "carer opened the door: stand down");
 }
 
+static void test_classifier(void) {
+    ll_occupant kinds[] = {LL_OCC_CHILD, LL_OCC_PET, LL_OCC_ADULT, LL_OCC_OBJECT, LL_OCC_NONE};
+    for (unsigned k = 0; k < sizeof kinds / sizeof kinds[0]; k++) {
+        ll_scenario sc = *ll_scenario_get(0);
+        sc.occupant = kinds[k];
+        ll_plant p;
+        ll_plant_init(&p, &sc);
+        int right = 0, total = 0;
+        for (uint32_t t = 8000; t < 600000; t += 3700) {
+            p.t_ms = t;
+            int8_t w[LL_WAVE_LEN];
+            ll_radar_window(&p, &sc, w);
+            ll_class c = ll_classify(w);
+            right += c.occupant == kinds[k];
+            total++;
+        }
+        printf("classifier %d: %d/%d correct\n", kinds[k], right, total);
+        CHECK(right * 100 >= total * 95, "classifier accuracy >= 95 %");
+    }
+}
+
 static void test_determinism(void) {
     run_summary a = run("ev-street");
     run_summary b = run("ev-street");
@@ -116,6 +142,7 @@ static void test_determinism(void) {
 
 int main(void) {
     test_pure_functions();
+    test_classifier();
     test_scenarios();
     test_determinism();
     if (failures) {

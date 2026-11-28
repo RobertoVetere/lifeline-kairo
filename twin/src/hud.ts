@@ -171,7 +171,8 @@ export class Hud {
     this.changes = decisionChanges(s)
     this.lastSig = ''
     document.querySelectorAll<HTMLButtonElement>('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.id === s.header.scenario))
-    this.el('note').textContent = `${s.header.title} · ${VEHICLES[s.header.vehicle]} · ${PLACES[s.header.place]} — replay of a real QNX OS 8.0 run (${s.ticks.length} arbiter reports)`
+    const rig = s.header.source === 'qnx+can' ? 'QNX OS 8.0 + 5 STM32 ECUs on CAN FD' : 'QNX OS 8.0'
+    this.el('note').textContent = `${s.header.title} · ${VEHICLES[s.header.vehicle]} · ${PLACES[s.header.place]} — replay of a real run on ${rig} (${s.ticks.length} decisions)`
   }
 
   /** Updates the HUD for the current time. */
@@ -204,6 +205,7 @@ export class Hud {
       ['CLIMATE', climate, t.hvac ? '#5ab8ff' : '#8fb0c8'],
       [ice ? 'FUEL' : 'BATTERY', `${t.soc.toFixed(1)} %`, t.soc < 15 ? '#ffb020' : '#e8f4ff'],
     ]
+    if (t.ecu && t.hvac >= 2) metrics.push(['COMPRESSOR', `${t.ecu.duty} %`, '#5ab8ff'])
     if (ice) metrics.push(['CO', `${t.co_ppm.toFixed(0)} ppm`, t.co_ppm > 35 ? '#ff3b30' : '#e8f4ff'])
     if ((t.bits & BIT.ecall) !== 0) metrics.push(['eCALL', '112 ACTIVE', '#ff2d55'])
     this.el('metrics').innerHTML = metrics.map(([k, v, c]) => `<div class="m panel"><small>${k}</small><b style="color:${c}">${v}</b></div>`).join('')

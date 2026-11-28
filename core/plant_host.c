@@ -27,6 +27,13 @@ static double now_s(void) {
     return (double)ts.tv_sec + (double)ts.tv_nsec / 1e9;
 }
 
+static const char *wave_json(const int8_t *w, char *buf, size_t n) {
+    size_t at = 0;
+    buf[0] = 0;
+    for (int i = 0; i < LL_WAVE_LEN && at + 6 < n; i++) at += (size_t)snprintf(buf + at, n - at, i ? ",%d" : "%d", w[i]);
+    return buf;
+}
+
 static void send_chaos(int sock, const char *host, const char *cmd) {
     struct sockaddr_in a = {.sin_family = AF_INET, .sin_port = htons(LL_PORT_CHAOS)};
     inet_pton(AF_INET, host, &a.sin_addr);
@@ -85,6 +92,9 @@ int main(int argc, char **argv) {
     const double tick_s = 0.05;
     const uint32_t dt_ms = (uint32_t)(50.0 * speed);
     double next = now_s();
+    char wbuf[512];
+    ll_wire_frame f;
+    memset(&f, 0, sizeof f);
     int hog_sent = 0, calm_sent = 0, crash_sent = 0;
 
     while (p.t_ms < sc->duration_ms) {
@@ -97,7 +107,6 @@ int main(int argc, char **argv) {
             fprintf(out, "{\"type\":\"event\",\"t_ms\":%u,\"event\":\"infotainment_crash\"}\n", p.t_ms); }
 
         ll_sense(&p, sc, &in);
-        ll_wire_frame f;
         memset(&f, 0, sizeof f);
         f.magic = LL_WIRE_FRAME_MAGIC;
         f.seq = ++seq;
@@ -115,6 +124,7 @@ int main(int argc, char **argv) {
                             (in.door_opened ? LL_F_DOOR_OPENED : 0) | (in.carer_ack ? LL_F_CARER_ACK : 0));
         f.vehicle = (uint8_t)in.vehicle;
         f.place = (uint8_t)in.place;
+        ll_radar_window(&p, sc, f.radar_wave);
         sendto(sock, &f, sizeof f, 0, (struct sockaddr *)&arb, sizeof arb);
 
         /* Wait for the next tick while collecting reports. */
@@ -140,11 +150,14 @@ int main(int argc, char **argv) {
                     "{\"type\":\"tick\",\"t_ms\":%u,\"tick\":%u,\"cabin_c\":%.2f,\"co_ppm\":%.1f,\"soc\":%.2f,"
                     "\"motion_mm\":%.2f,\"bpm\":%.0f,\"stage\":%u,\"hvac\":%u,\"setpoint\":%.1f,\"windows\":%u,"
                     "\"bits\":%u,\"mth\":%.1f,\"energy_min\":%.0f,\"reason\":%u,\"interlocks\":%u,"
-                    "\"late_us\":%u,\"exec_us\":%u,\"worst_late_us\":%u,\"misses\":%u,\"period_us\":%u}\n",
+                    "\"late_us\":%u,\"exec_us\":%u,\"worst_late_us\":%u,\"misses\":%u,\"period_us\":%u,"
+                    "\"cls\":%u,\"cls_conf\":%u,\"cls_per\":%u,\"cls_ok\":%u,\"cls_bpm\":%.1f,\"cls_rms\":%.2f,\"cls_us\":%u,"
+                    "\"wave\":[%s]}\n",
                     r.t_ms, r.tick, p.cabin_c, p.co_ppm, p.soc_pct, p.radar_motion_mm, p.breaths_per_min, r.stage,
                     r.hvac, r.hvac_setpoint_c, r.windows_pct, r.bits, r.minutes_to_harm, r.minutes_of_energy,
                     r.reason, r.interlocks, r.wake_late_us, r.exec_us, r.worst_late_us, r.deadline_misses,
-                    r.period_us);
+                    r.period_us, r.occupant, r.occupant_conf_pct, r.periodicity_pct, r.classifier_ok,
+                    r.breaths_per_min, r.motion_rms_mm, r.classifier_us, wave_json(f.radar_wave, wbuf, sizeof wbuf));
         }
         ll_plant_step(&p, sc, &cmd, dt_ms);
     }

@@ -93,3 +93,46 @@ void ll_sense(const ll_plant *p, const ll_scenario *sc, ll_inputs *in) {
     in->vehicle = sc->vehicle;
     in->place = sc->place;
 }
+
+/* Deterministic hash noise in [-1, 1]. */
+static float hnoise(uint32_t n) {
+    n = (n << 13) ^ n;
+    n = n * (n * n * 15731u + 789221u) + 1376312589u;
+    return 1.0f - (float)(n & 0x7fffffffu) / 1073741824.0f;
+}
+
+/* Smooth aperiodic value noise with knots every second. */
+static float vnoise(float t_s, uint32_t seed) {
+    float k = floorf(t_s);
+    float f = t_s - k;
+    float a = hnoise((uint32_t)k * 2654435761u + seed);
+    float b = hnoise((uint32_t)(k + 1.0f) * 2654435761u + seed);
+    float w = f * f * (3.0f - 2.0f * f);
+    return a + (b - a) * w;
+}
+
+void ll_radar_window(const ll_plant *p, const ll_scenario *sc, int8_t wave[LL_WAVE_LEN]) {
+    float bpm = 0.0f, amp = 0.0f;
+    switch (sc->occupant) {
+    case LL_OCC_CHILD: bpm = 32.0f; amp = 2.5f; break;
+    case LL_OCC_PET: bpm = 24.0f; amp = 1.5f; break;
+    case LL_OCC_ADULT: bpm = 15.0f; amp = 5.0f; break;
+    default: break;
+    }
+    float now_s = (float)p->t_ms / 1000.0f;
+    for (int i = 0; i < LL_WAVE_LEN; i++) {
+        float t = now_s - (float)(LL_WAVE_LEN - 1 - i) / (float)LL_WAVE_HZ;
+        uint32_t tick = (uint32_t)(t * (float)LL_WAVE_HZ + 100000.0f);
+        float mm = 0.06f * hnoise(tick * 7919u + 17u);
+        if (bpm > 0.0f) {
+            float wobble = 0.5f * vnoise(t * 0.15f, 3u); /* natural phase drift of breathing */
+            mm += amp * sinf(6.2831853f * bpm / 60.0f * t + wobble) + 0.12f * hnoise(tick * 104729u + 5u);
+        } else if (sc->occupant == LL_OCC_OBJECT) {
+            mm += 1.2f * vnoise(t * 1.3f, 11u) + 0.7f * vnoise(t * 3.1f, 29u) + 0.4f * vnoise(t * 5.3f, 47u);
+        }
+        float q = mm / LL_WAVE_STEP_MM;
+        if (q > 127.0f) q = 127.0f;
+        if (q < -127.0f) q = -127.0f;
+        wave[i] = (int8_t)lrintf(q);
+    }
+}

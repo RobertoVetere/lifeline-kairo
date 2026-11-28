@@ -12,12 +12,15 @@ OUT = build/$(ARCH)
 
 .PHONY: all clean
 
-all: $(OUT)/lifeline-arbiterd $(OUT)/lifeline-infotainmentd $(OUT)/lifelined
+all: $(OUT)/lifeline-classifierd $(OUT)/lifeline-arbiterd $(OUT)/lifeline-infotainmentd $(OUT)/lifelined
 
 $(OUT):
 	mkdir -p $@
 
-$(OUT)/lifeline-arbiterd: arbiterd.c ../core/arbiter.c ../core/arbiter.h ../core/wire.h | $(OUT)
+$(OUT)/lifeline-classifierd: classifierd.c lifeline_msg.h ../core/classifier.c ../core/classifier.h | $(OUT)
+	$(CC) $(CFLAGS) -o $@ classifierd.c ../core/classifier.c -lm
+
+$(OUT)/lifeline-arbiterd: arbiterd.c lifeline_msg.h ../core/arbiter.c ../core/arbiter.h ../core/wire.h | $(OUT)
 	$(CC) $(CFLAGS) -o $@ arbiterd.c ../core/arbiter.c -lsocket -lm
 
 $(OUT)/lifeline-infotainmentd: infotainmentd.c ../core/wire.h | $(OUT)

@@ -11,6 +11,7 @@
 #define LIFELINE_SIM_H
 
 #include "arbiter.h"
+#include "classifier.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -55,6 +56,12 @@ void ll_plant_init(ll_plant *p, const ll_scenario *sc);
 
 /** Advances the plant by dt_ms under the actuator commands of the last arbiter decision. */
 void ll_plant_step(ll_plant *p, const ll_scenario *sc, const ll_outputs *cmd, uint32_t dt_ms);
+
+/**
+ * Synthesises the cabin radar's micro-motion window (LL_WAVE_LEN samples at LL_WAVE_HZ, ending now): breathing
+ * for people and pets, aperiodic sway for objects, sensor noise for an empty seat. Deterministic in time.
+ */
+void ll_radar_window(const ll_plant *p, const ll_scenario *sc, int8_t wave[LL_WAVE_LEN]);
 
 /** Builds the arbiter inputs (the sensor frame) from the plant at its current time. */
 void ll_sense(const ll_plant *p, const ll_scenario *sc, ll_inputs *in);

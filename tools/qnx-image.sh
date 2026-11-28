@@ -7,7 +7,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 WORK="${1:-$ROOT/qnx/vm}"
 BIN="$ROOT/qnx/build/x86_64"
 
-for f in lifelined lifeline-arbiterd lifeline-infotainmentd; do
+for f in lifelined lifeline-classifierd lifeline-arbiterd lifeline-infotainmentd; do
   [ -x "$BIN/$f" ] || { echo "missing $BIN/$f: run make -C qnx" >&2; exit 1; }
 done
 
@@ -20,6 +20,7 @@ fi
 cat > local/snippets/system_files.custom <<EOF
 # Lifeline processes
 [perms=0755] bin/lifelined=$BIN/lifelined
+[perms=0755] bin/lifeline-classifierd=$BIN/lifeline-classifierd
 [perms=0755] bin/lifeline-arbiterd=$BIN/lifeline-arbiterd
 [perms=0755] bin/lifeline-infotainmentd=$BIN/lifeline-infotainmentd
 EOF

@@ -25,11 +25,11 @@ type UnitDef = {
 
 const UNITS: UnitDef[] = [
   { id: 'qnx', name: 'Central computer · QNX OS 8.0', color: '#39ff9c', pos: [0, 0.36, -0.62], size: [0.34, 0.07, 0.24], bus: 'eth' },
-  { id: 'gateway', name: 'Zonal gateway', color: '#ffd23f', pos: [0.28, 0.3, 0.33], size: [0.16, 0.05, 0.12], bus: 'eth' },
-  { id: 'radar', name: 'Cabin radar ECU · 60 GHz', color: '#4cc9ff', pos: [0, 0.95, -0.08], size: [0.12, 0.03, 0.12], bus: 'can' },
-  { id: 'climate', name: 'Climate ECU', color: '#7c8cff', pos: [0, 0.52, 0.42], size: [0.18, 0.05, 0.1], bus: 'can' },
-  { id: 'body', name: 'Body ECU · horn, lights, windows', color: '#ff8a3d', pos: [-0.62, 0.32, 0.36], size: [0.14, 0.05, 0.1], bus: 'can' },
-  { id: 'power', name: 'Battery management', color: '#c77dff', pos: [0, 0.12, -0.05], size: [0.7, 0.05, 0.9], bus: 'can' },
+  { id: 'gateway', name: 'Zonal gateway · STM32', color: '#ffd23f', pos: [0.28, 0.3, 0.33], size: [0.16, 0.05, 0.12], bus: 'eth' },
+  { id: 'radar', name: 'Cabin radar ECU · STM32', color: '#4cc9ff', pos: [0, 0.95, -0.08], size: [0.12, 0.03, 0.12], bus: 'can' },
+  { id: 'climate', name: 'Climate ECU · STM32', color: '#7c8cff', pos: [0, 0.52, 0.42], size: [0.18, 0.05, 0.1], bus: 'can' },
+  { id: 'body', name: 'Body ECU · STM32', color: '#ff8a3d', pos: [-0.62, 0.32, 0.36], size: [0.14, 0.05, 0.1], bus: 'can' },
+  { id: 'power', name: 'Battery ECU · STM32', color: '#c77dff', pos: [0, 0.12, -0.05], size: [0.7, 0.05, 0.9], bus: 'can' },
   { id: 'telematics', name: 'Telematics · phone & eCall', color: '#ff4d6d', pos: [0, 0.9, 0.32], size: [0.12, 0.03, 0.08], bus: 'can' },
   { id: 'infotainment', name: 'Infotainment', color: '#9aa7b8', pos: [0.18, 0.62, 0.46], size: [0.22, 0.12, 0.02], bus: 'eth' },
 ]
@@ -273,10 +273,10 @@ export class TwinRig {
     this.lastKey = ''
     const ice = s.header.vehicle === 1
     const power = this.units.get('power') as Unit
-    power.name = ice ? 'Engine ECU · fuel & CO sensor' : 'Battery management'
+    power.name = ice ? 'Engine ECU · STM32' : 'Battery ECU · STM32'
     power.mesh.position.copy(ice ? this.car.at(0, 0.45, 0.78) : this.car.at(0, 0.12, -0.05))
     power.mesh.scale.set(ice ? 0.35 : 1, 1, ice ? 0.2 : 1)
-    power.tag.set(ice ? 'Engine ECU' : 'Battery management', [], power.color)
+    power.tag.set(ice ? 'Engine ECU' : 'Battery ECU', [], power.color)
     power.tag.sprite.position.copy(power.mesh.position).add(new THREE.Vector3(0, 0.12, 0))
     power.label.sprite.position.copy(power.mesh.position).add(new THREE.Vector3(0, 0.34, 0))
     power.wire = harness(power.mesh.position, (this.units.get('gateway') as Unit).mesh.position, 0)
@@ -427,7 +427,7 @@ export class TwinRig {
     const occ = s?.header.occupant ?? 0
     const cloudMat = this.cloud.material as THREE.PointsMaterial
     const detected = stage >= 1
-    cloudMat.color.set(occ === 4 ? '#ffd166' : detected ? '#5dffb0' : '#d8f3ff')
+    cloudMat.color.set((tick.cls ?? occ) === 4 ? '#ffd166' : detected ? '#5dffb0' : '#d8f3ff')
     const breath = occ === 4 ? 0.3 * Math.sin(time * 0.7) : Math.sin(time * ((tick.bpm || 30) / 60) * Math.PI * 2)
     const pos = this.cloud.geometry.getAttribute('position') as THREE.BufferAttribute
     const arr = pos.array as Float32Array
@@ -439,11 +439,13 @@ export class TwinRig {
       arr[i + 2] = (this.cloudBase[i + 2] as number) * (1 + breath * 0.09 * chest) + jitter
     }
     pos.needsUpdate = true
-    const occName = OCCUPANTS[occ] ?? 'Unknown'
+    const verdict = tick.cls ?? occ
+    const occName = OCCUPANTS[verdict] ?? 'Unknown'
+    const conf = tick.cls_conf !== undefined ? ` · ${tick.cls_conf} %` : ''
     this.occLabel.set(
-      occ === 4 ? 'Radar: object' : `Radar: ${occName.toLowerCase()}`,
-      occ === 4 ? ['irregular sway, no breathing', 'not a person: no rescue'] : [`breathing ${tick.bpm.toFixed(0)}/min`, stage >= 2 ? 'alone in the car: CONFIRMED' : stage === 1 ? 'confirming…' : 'monitoring'],
-      occ === 4 ? '#ffd166' : '#5dffb0',
+      verdict === 4 ? `QNX classifier: object${conf}` : `QNX classifier: ${occName.toLowerCase()}${conf}`,
+      verdict === 4 ? ['no breathing rhythm', 'not a person: no rescue'] : [`breathing ${(tick.cls_bpm ?? tick.bpm).toFixed(0)}/min`, stage >= 2 ? 'alone in the car: CONFIRMED' : stage === 1 ? 'confirming…' : 'monitoring'],
+      verdict === 4 ? '#ffd166' : '#5dffb0',
     )
     this.radarCone.rotation.y = time * 1.4
     ;(this.radarCone.material as THREE.MeshBasicMaterial).opacity = 0.04 + 0.04 * (0.5 + 0.5 * Math.sin(time * 3))
@@ -485,7 +487,7 @@ export class TwinRig {
     })
 
     // Windows.
-    const drop = (tick.windows / 100) * this.car.size.y * 0.32
+    const drop = ((tick.ecu?.window ?? tick.windows) / 100) * this.car.size.y * 0.32
     for (const w of this.car.windows) w.mesh.position.y = w.baseY - drop * w.unitsPerMetre
 
     // Emergency call beacon.
@@ -505,51 +507,54 @@ export class TwinRig {
   }
 }
 
-/** Live lines for a unit's inspector, from the decision in force. */
+/** Live lines for a unit's inspector, from the decision in force and what the ECUs reported on the bus. */
 export function describe(id: UnitId, t: Tick, s: Session | null, info: InfoState): string[] {
   const ice = s?.header.vehicle === 1
+  const e = t.ecu
+  const can = (frameId: string, hex: string | undefined) => (hex ? `CAN ${frameId} ${hex.slice(0, 16)}…` : '')
+  const lines = (...xs: string[]) => xs.filter((x) => x.length > 0)
   switch (id) {
     case 'qnx':
-      return [
+      return lines(
         `stage    ${STAGES[t.stage] ?? t.stage}`,
         `decision ${REASONS[t.reason] ?? t.reason}`,
         `harm in  ${t.mth >= 999 ? '—' : `${t.mth.toFixed(0)} min`}`,
-        `tick     ${(t.period_us / 1000).toFixed(0)} ms · late ${(t.late_us / 1000).toFixed(2)} ms`,
+        `tick     ${(t.period_us / 1000).toFixed(0)} ms · jitter ${(t.late_us / 1000).toFixed(2)} ms`,
         `misses   ${s ? s.missesInSession : 0} · worst ${s ? (s.worstLateUs / 1000).toFixed(1) : '—'} ms`,
-        `exec     ${t.exec_us} µs · SCHED_FIFO 60`,
-      ]
+        t.cls_us !== undefined ? `classify ${t.cls_us} µs (MsgSend → classifierd)` : `exec     ${t.exec_us} µs`,
+      )
     case 'gateway':
-      return ['CAN ↔ automotive Ethernet', 'frames 20/s · reports 20/s', 'zonal architecture (SDV)']
+      return lines('CAN FD ↔ central computer link', e ? `bus      ${e.frames} frames so far` : 'frames 20/s · reports 20/s', 'builds every QNX frame from ECU data')
     case 'radar':
-      return [
-        `class    ${OCCUPANTS[s?.header.occupant ?? 0] ?? '?'} (92 %)`,
-        `breath   ${t.bpm.toFixed(0)}/min`,
-        `motion   ${t.motion_mm.toFixed(2)} mm`,
-        'rate     20 frames/s',
-      ]
+      return lines(
+        `verdict  ${OCCUPANTS[t.cls ?? s?.header.occupant ?? 0] ?? '?'}${t.cls_conf !== undefined ? ` (${t.cls_conf} %)` : ''}`,
+        `breath   ${(t.cls_bpm ?? t.bpm).toFixed(0)}/min · rhythm ${t.cls_per ?? '—'} %`,
+        `motion   ${(t.cls_rms ?? t.motion_mm).toFixed(2)} mm rms`,
+        e ? `window   #${e.radar_seq} validated by the ECU` : 'rate     20 frames/s',
+        can('0x121', e?.x121),
+      )
     case 'climate':
-      return [
-        `cabin    ${t.cabin_c.toFixed(1)} °C`,
-        `outside  ${s?.header.outside_c.toFixed(0) ?? '?'} °C`,
-        `mode     ${HVAC[t.hvac] ?? t.hvac}${t.hvac >= 2 ? ` → ${t.setpoint.toFixed(0)} °C` : ''}`,
+      return lines(
+        `cabin    ${t.cabin_c.toFixed(1)} °C · outside ${s?.header.outside_c.toFixed(0) ?? '?'} °C`,
+        `command  ${HVAC[t.hvac] ?? t.hvac}${t.hvac >= 2 ? ` → ${t.setpoint.toFixed(0)} °C` : ''}`,
+        e ? `actuator compressor ${e.duty} % · fan ${e.fan} %` : '',
         `lasts    ${t.energy_min >= 999 ? '—' : `${t.energy_min.toFixed(0)} min`}`,
-      ]
+        can('0x210', e?.x210),
+      )
     case 'body':
-      return [
-        `horn     ${(t.bits & BIT.horn) !== 0 ? 'SOUNDING' : 'off'}`,
-        `lights   ${(t.bits & BIT.lights) !== 0 ? 'FLASHING' : 'off'}`,
-        `windows  ${t.windows} % open`,
-        'locks    locked',
-      ]
+      return lines(
+        `horn     ${(t.bits & BIT.horn) !== 0 ? 'SOUNDING (0.5 s pattern)' : 'off'}`,
+        `lights   ${(t.bits & BIT.lights) !== 0 ? 'HAZARD FLASHING' : 'off'}`,
+        `windows  ${e ? `${e.window} % (motor)` : `${t.windows} %`} · target ${t.windows} %`,
+        e ? `phone    ${e.notes} notifications · eCall ${e.ecall ? 'ACTIVE' : 'standby'}` : '',
+        can('0x311', e?.x311),
+      )
     case 'power':
       return ice
-        ? [`fuel     ${t.soc.toFixed(1)} %`, `engine   ${(t.bits & BIT.engine) !== 0 ? 'RUNNING' : 'off'}`, `CO       ${t.co_ppm.toFixed(0)} ppm`, ...interlockTexts(t.interlocks).filter((x) => x.startsWith('Engine'))]
-        : [`charge   ${t.soc.toFixed(1)} %`, `reserve  8 % kept for eCall`, `climate  ${t.energy_min >= 999 ? '—' : `${t.energy_min.toFixed(0)} min left`}`]
+        ? lines(`fuel     ${t.soc.toFixed(1)} % · CO ${t.co_ppm.toFixed(0)} ppm`, `engine   ${e ? (e.engine ? 'RUNNING' : 'off') : (t.bits & BIT.engine) !== 0 ? 'RUNNING' : 'off'}`, e?.refused ? 'ECU refused a start (own interlock)' : '', ...interlockTexts(t.interlocks).filter((x) => x.startsWith('Engine')), can('0x410', e?.x410))
+        : lines(`charge   ${t.soc.toFixed(1)} %`, 'reserve  8 % kept for eCall', `climate  ${t.energy_min >= 999 ? '—' : `${t.energy_min.toFixed(0)} min left`}`, can('0x410', e?.x410))
     case 'telematics':
-      return [
-        `phone    ${t.stage >= 2 ? 'carer notified' : '—'}`,
-        `eCall    ${(t.bits & BIT.ecall) !== 0 ? 'CALL ACTIVE (112)' : 'standby'}`,
-      ]
+      return lines(`phone    ${e ? `${e.notes} pushes to the carer` : t.stage >= 2 ? 'carer notified' : '—'}`, `eCall    ${(t.bits & BIT.ecall) !== 0 ? 'CALL ACTIVE (112)' : 'standby'}`, 'modem on the body ECU')
     case 'infotainment':
       return [
         `state    ${info === 'crashed' ? 'CRASHED → restarted by lifelined' : info === 'hog' ? 'CPU SATURATED (fault injected)' : 'normal'}`,
