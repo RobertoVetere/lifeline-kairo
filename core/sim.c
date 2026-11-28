@@ -1,0 +1,95 @@
+/* Lifeline vehicle and cabin simulator. See sim.h and docs/models.md. */
+#include "sim.h"
+
+#include <math.h>
+
+#define TAU_PARKED_MIN 25.0f   /* parked cabin approaches its equilibrium with this time constant */
+#define TAU_COOL_MIN 6.0f      /* active climate pulls towards the setpoint */
+#define TAU_FAN_MIN 30.0f      /* fan only: weak pull towards outside air */
+#define CO_ENGINE_PPM_MIN 30.0f
+#define CO_DECAY_MIN 20.0f
+#define ICE_FUEL_PCT_PER_MIN (0.9f / 60.0f / 50.0f * 100.0f)
+
+static const ll_scenario SCENARIOS[] = {
+    {"ev-street", "EV parked in the street, 35 °C, sunny", LL_VEHICLE_EV, LL_PLACE_STREET, LL_OCC_CHILD,
+     35.0f, 30.0f, 20.0f, 62.0f, 60.0f, 0, 0, 40u * 60000u},
+    {"ice-garage", "Petrol car in a closed garage, 32 °C", LL_VEHICLE_ICE, LL_PLACE_GARAGE_CLOSED, LL_OCC_CHILD,
+     32.0f, 29.0f, 6.0f, 70.0f, 0.0f, 0, 0, 40u * 60000u},
+    {"ev-low-battery", "EV with 14 % battery in the street, 33 °C", LL_VEHICLE_EV, LL_PLACE_STREET, LL_OCC_CHILD,
+     33.0f, 29.0f, 18.0f, 14.0f, 60.0f, 0, 0, 40u * 60000u},
+    {"bag-on-seat", "Shopping bag moving on the seat (no person)", LL_VEHICLE_EV, LL_PLACE_STREET, LL_OCC_OBJECT,
+     35.0f, 30.0f, 20.0f, 62.0f, 60.0f, 0, 0, 10u * 60000u},
+    {"carer-returns", "Carer answers and comes back after 4 minutes", LL_VEHICLE_EV, LL_PLACE_STREET, LL_OCC_CHILD,
+     35.0f, 30.0f, 20.0f, 62.0f, 60.0f, 60000u, 240000u, 8u * 60000u},
+};
+
+int ll_scenario_count(void) { return (int)(sizeof SCENARIOS / sizeof SCENARIOS[0]); }
+
+const ll_scenario *ll_scenario_get(int index) {
+    if (index < 0 || index >= ll_scenario_count()) return 0;
+    return &SCENARIOS[index];
+}
+
+void ll_plant_init(ll_plant *p, const ll_scenario *sc) {
+    p->t_ms = 0;
+    p->cabin_c = sc->start_cabin_c;
+    p->co_ppm = 2.0f;
+    p->soc_pct = sc->soc_pct;
+    p->breath_phase = 0.0f;
+    p->radar_motion_mm = 0.0f;
+    p->breaths_per_min = sc->occupant == LL_OCC_CHILD ? 32.0f : sc->occupant == LL_OCC_PET ? 24.0f : 0.0f;
+}
+
+void ll_plant_step(ll_plant *p, const ll_scenario *sc, const ll_outputs *cmd, uint32_t dt_ms) {
+    float dt_min = (float)dt_ms / 60000.0f;
+    float window_cool = (float)cmd->windows_pct * 0.15f;
+    float equilibrium = sc->outside_temp_c + sc->sun_gain_c - window_cool;
+    float d = (equilibrium - p->cabin_c) / TAU_PARKED_MIN;
+
+    bool powered = sc->vehicle == LL_VEHICLE_EV ? p->soc_pct > 0.5f : cmd->engine_start;
+    if ((cmd->hvac == LL_HVAC_COOL || cmd->hvac == LL_HVAC_HEAT) && powered) {
+        d = (cmd->hvac_setpoint_c - p->cabin_c) / TAU_COOL_MIN;
+    } else if (cmd->hvac == LL_HVAC_FAN) {
+        d += (sc->outside_temp_c - p->cabin_c) / TAU_FAN_MIN;
+    }
+    p->cabin_c += d * dt_min;
+
+    if (sc->vehicle == LL_VEHICLE_EV) {
+        float kw = cmd->hvac == LL_HVAC_COOL ? 2.5f : cmd->hvac == LL_HVAC_HEAT ? 3.0f : cmd->hvac == LL_HVAC_FAN ? 0.3f : 0.0f;
+        if (cmd->hvac_setpoint_c >= 27.5f) kw *= 0.62f; /* economy setpoint */
+        if (sc->battery_kwh > 0.0f) p->soc_pct -= kw * (dt_min / 60.0f) / sc->battery_kwh * 100.0f;
+    } else if (cmd->engine_start) {
+        p->soc_pct -= ICE_FUEL_PCT_PER_MIN * dt_min;
+    }
+    if (p->soc_pct < 0.0f) p->soc_pct = 0.0f;
+
+    bool exhaust_inside = sc->vehicle == LL_VEHICLE_ICE && cmd->engine_start && sc->place == LL_PLACE_GARAGE_CLOSED;
+    if (exhaust_inside) p->co_ppm += CO_ENGINE_PPM_MIN * dt_min;
+    else p->co_ppm += (2.0f - p->co_ppm) / CO_DECAY_MIN * dt_min;
+
+    if (p->breaths_per_min > 0.0f) {
+        p->breath_phase += 6.2831853f * p->breaths_per_min * dt_min;
+        if (p->breath_phase > 6.2831853f) p->breath_phase = fmodf(p->breath_phase, 6.2831853f);
+        p->radar_motion_mm = 2.5f * sinf(p->breath_phase);
+    } else if (sc->occupant == LL_OCC_OBJECT) {
+        p->radar_motion_mm = 1.0f * sinf((float)p->t_ms * 0.0007f); /* slow, irregular sway */
+    }
+    p->t_ms += dt_ms;
+}
+
+void ll_sense(const ll_plant *p, const ll_scenario *sc, ll_inputs *in) {
+    in->t_ms = p->t_ms;
+    in->cabin_temp_c = p->cabin_c;
+    in->outside_temp_c = sc->outside_temp_c;
+    in->co_ppm = p->co_ppm;
+    in->soc_pct = p->soc_pct;
+    in->battery_kwh = sc->battery_kwh;
+    in->occupant = sc->occupant;
+    in->occupant_conf = sc->occupant == LL_OCC_NONE ? 0.0f : 0.92f;
+    in->car_locked = sc->door_open_ms == 0 || p->t_ms < sc->door_open_ms;
+    in->key_nearby = false;
+    in->door_opened = sc->door_open_ms != 0 && p->t_ms >= sc->door_open_ms && p->t_ms < sc->door_open_ms + 200u;
+    in->carer_ack = sc->carer_ack_ms != 0 && p->t_ms >= sc->carer_ack_ms;
+    in->vehicle = sc->vehicle;
+    in->place = sc->place;
+}
