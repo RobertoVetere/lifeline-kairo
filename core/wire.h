@@ -55,10 +55,10 @@ typedef struct {
     float minutes_of_energy;
     uint16_t reason;
     uint16_t interlocks;
-    uint32_t wake_late_us;    /* how late the periodic tick woke up */
+    uint32_t wake_late_us;    /* period jitter: |actual interval - nominal period| */
     uint32_t exec_us;         /* time spent deciding */
-    uint32_t worst_late_us;   /* worst wake-up lateness so far */
-    uint32_t deadline_misses; /* ticks that finished after their period */
+    uint32_t worst_late_us;   /* worst period jitter in this session */
+    uint32_t deadline_misses; /* ticks that missed their slot or overran their period */
     uint32_t period_us;
 } ll_wire_report;
 #pragma pack(pop)

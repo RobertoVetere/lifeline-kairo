@@ -1,0 +1,14 @@
+{
+  "name": "@presepe/sim",
+  "version": "0.1.0",
+  "description": "Balance simulator and fuzzer with invariants for any game implementing the @presepe/core contract.",
+  "type": "module",
+  "private": true,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@presepe/core": "*"
+  },
+  "sideEffects": false
+}

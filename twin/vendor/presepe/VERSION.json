@@ -1,0 +1,15 @@
+{
+  "version": "0.5.0",
+  "commit": "d2803d5",
+  "packages": [
+    "base",
+    "cli",
+    "config",
+    "core",
+    "forge",
+    "loop",
+    "platform",
+    "sim",
+    "telemetry"
+  ]
+}

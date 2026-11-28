@@ -117,7 +117,7 @@ int main(int argc, char **argv) {
     memset(&frame, 0, sizeof frame);
     bool have_frame = false;
     uint32_t tick = 0, misses = 0, worst_late = 0, stale_ticks = 0;
-    uint64_t expected = ClockCycles() + period_cycles;
+    uint64_t prev_woke = 0;
 
     printf("arbiterd: running at priority %d, period %d ms, reporting to %s:%d\n", opt.priority, opt.period_ms,
            opt.host, LL_PORT_REPORT);
@@ -128,12 +128,14 @@ int main(int argc, char **argv) {
         if (MsgReceivePulse(chid, &pulse, sizeof pulse, NULL) == -1) continue;
         if (pulse.code != PULSE_CODE_TICK) continue;
 
+        /* Period jitter: how far the real interval between two wake-ups is from the nominal period. */
         uint64_t woke = ClockCycles();
-        uint64_t late_cycles = woke > expected ? woke - expected : 0;
-        uint32_t late_us = (uint32_t)(late_cycles * 1000000u / cps);
+        uint64_t interval = prev_woke ? woke - prev_woke : period_cycles;
+        prev_woke = woke;
+        uint64_t dev = interval > period_cycles ? interval - period_cycles : period_cycles - interval;
+        uint32_t late_us = (uint32_t)(dev * 1000000u / cps);
         if (late_us > worst_late) worst_late = late_us;
-        expected += period_cycles;
-        if (woke > expected) expected = woke + period_cycles - (woke - expected) % period_cycles;
+        bool slot_missed = interval > period_cycles + period_cycles / 2;
 
         /* Drain the socket and keep only the newest frame. */
         bool fresh = false;
@@ -142,6 +144,16 @@ int main(int argc, char **argv) {
             ssize_t n = recvfrom(sock, &f, sizeof f, MSG_DONTWAIT, NULL, NULL);
             if (n < 0) break;
             if (n == (ssize_t)sizeof f && f.magic == LL_WIRE_FRAME_MAGIC) {
+                if (have_frame && f.seq < frame.seq) {
+                    /* A new scenario started on the vehicle side: fresh arbiter state and statistics. */
+                    ll_init(&state);
+                    memset(&out, 0, sizeof out);
+                    misses = 0;
+                    worst_late = 0;
+                    tick = 0;
+                    printf("arbiterd: new session, state reset\n");
+                    fflush(stdout);
+                }
                 frame = f;
                 have_frame = true;
                 fresh = true;
@@ -157,7 +169,7 @@ int main(int argc, char **argv) {
 
         uint64_t done = ClockCycles();
         uint32_t exec_us = (uint32_t)((done - woke) * 1000000u / cps);
-        if (late_cycles + (done - woke) > period_cycles) misses++;
+        if (slot_missed || done - woke > period_cycles) misses++;
 
         ll_wire_report r;
         memset(&r, 0, sizeof r);

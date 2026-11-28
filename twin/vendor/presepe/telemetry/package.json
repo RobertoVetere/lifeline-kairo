@@ -1,0 +1,11 @@
+{
+  "name": "@presepe/telemetry",
+  "version": "0.1.0",
+  "description": "Match telemetry: events, performance samples, first-five-minutes milestones and screenshots, with pluggable transport and consent.",
+  "type": "module",
+  "private": true,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "sideEffects": false
+}

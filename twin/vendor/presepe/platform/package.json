@@ -1,0 +1,11 @@
+{
+  "name": "@presepe/platform",
+  "version": "0.1.0",
+  "description": "Standard URL modes, build stamp and device capability detection.",
+  "type": "module",
+  "private": true,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "sideEffects": false
+}

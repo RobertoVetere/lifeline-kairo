@@ -1,0 +1,12 @@
+{
+  "name": "@presepe/core",
+  "version": "0.1.0",
+  "description": "Deterministic game contract, seeded randomness, matches and replays. No dependencies, no rendering.",
+  "type": "module",
+  "private": true,
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./src/testing.ts"
+  },
+  "sideEffects": false
+}

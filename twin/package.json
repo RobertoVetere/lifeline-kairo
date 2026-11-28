@@ -1,0 +1,40 @@
+{
+  "name": "lifeline-twin",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Lifeline Twin: the X-ray digital twin of the Lifeline rescue arbiter (browser and Quest AR/VR).",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "eslint . --max-warnings 0",
+    "test": "vitest run",
+    "check": "npm run typecheck && npm run lint && npm run perf && npm run test",
+    "perf": "fw perf --check",
+    "dev": "node scripts/sync-sessions.ts && vite",
+    "build": "node scripts/sync-sessions.ts && vite build",
+    "preview": "vite preview",
+    "shots": "node scripts/shots.ts"
+  },
+  "dependencies": {
+    "@iwsdk/core": "1.1.0",
+    "@presepe/core": "file:./vendor/presepe/core",
+    "@presepe/loop": "file:./vendor/presepe/loop",
+    "@presepe/platform": "file:./vendor/presepe/platform",
+    "@presepe/telemetry": "file:./vendor/presepe/telemetry",
+    "three": "npm:super-three@0.185.0"
+  },
+  "devDependencies": {
+    "@presepe/cli": "file:./vendor/presepe/cli",
+    "@presepe/config": "file:./vendor/presepe/config",
+    "@presepe/sim": "file:./vendor/presepe/sim",
+    "@types/node": "^22.20.5",
+    "eslint": "^10.0.0",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.72.2",
+    "vite": "^7.0.0",
+    "vitest": "^5.1.0"
+  }
+}

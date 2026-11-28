@@ -1,0 +1,14 @@
+{
+  "name": "@presepe/config",
+  "version": "0.1.0",
+  "description": "Shared TypeScript and ESLint configuration (determinism and architecture rules included).",
+  "type": "module",
+  "private": true,
+  "exports": {
+    "./eslint": "./eslint.mjs",
+    "./tsconfig.base.json": "./tsconfig.base.json"
+  },
+  "peerDependencies": {
+    "typescript-eslint": "^8.72.2"
+  }
+}

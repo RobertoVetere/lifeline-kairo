@@ -1,0 +1,14 @@
+{
+  "name": "@presepe/loop",
+  "version": "0.1.0",
+  "description": "Shell-side fixed-step loop for real-time games: accumulator, catch-up cap, interpolation, pause and planned orders, replay recording.",
+  "type": "module",
+  "private": true,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@presepe/core": "*"
+  },
+  "sideEffects": false
+}

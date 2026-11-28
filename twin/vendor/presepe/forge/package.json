@@ -1,0 +1,8 @@
+{
+  "name": "@presepe/forge",
+  "version": "0.1.0",
+  "description": "Headless Blender (bpy) toolkit: model assets with Python scripts, export GLB, render a 4-view preview Claude can look at, validate budgets. Driven by `fw forge`.",
+  "type": "module",
+  "private": true,
+  "files": ["forge", "examples", "setup.sh", "README.md"]
+}

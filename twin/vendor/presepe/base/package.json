@@ -1,0 +1,13 @@
+{
+  "name": "@presepe/base",
+  "version": "0.1.0",
+  "description": "The only door to Meta's official SDK (IWSDK). The rest of the framework and the games import from here, never from @iwsdk/*.",
+  "type": "module",
+  "private": true,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@iwsdk/core": "1.1.0"
+  }
+}

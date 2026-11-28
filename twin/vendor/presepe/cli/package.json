@@ -1,0 +1,13 @@
+{
+  "name": "@presepe/cli",
+  "version": "0.1.0",
+  "description": "Framework CLI: create games from the template, performance gate, SDK override inventory; later logs, assets and deploy.",
+  "type": "module",
+  "private": true,
+  "bin": {
+    "fw": "./src/main.ts"
+  },
+  "exports": {
+    ".": "./src/newGame.ts"
+  }
+}
