@@ -18,7 +18,7 @@ export type CarRig = {
   shell: THREE.ShaderMaterial[]
 }
 
-const CAR_LENGTH_M = 4.4
+const CAR_LENGTH_M = 5.0 /* a family minivan */
 
 function categorize(name: string): 'glass' | 'light-front' | 'light-rear' | 'interior' | 'mechanical' | 'body' {
   const n = name.toLowerCase()

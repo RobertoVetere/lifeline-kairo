@@ -59,4 +59,4 @@ Scenarios: `ev-street`, `ice-garage`, `ev-low-battery`, `bag-on-seat`, `carer-re
 
 ## Licence
 
-MIT. The car model in the twin is Khronos CarConcept (CC BY 4.0); see `twin/public/models/CREDITS.md`.
+MIT. The car models in the twin are CC BY 4.0 ("Minivan" by Han66st, Khronos CarConcept); see `twin/public/models/CREDITS.md`.

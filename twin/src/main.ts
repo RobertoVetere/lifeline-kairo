@@ -35,7 +35,7 @@ async function main(): Promise<void> {
   key.position.set(3, 6, 4)
   scene.add(key)
 
-  const car = await loadCar('models/car.glb')
+  const car = await loadCar(params.get('car') === 'concept' ? 'models/car.glb' : 'models/minivan.glb')
   const rig = new TwinRig(car)
   scene.add(rig.group)
 
