@@ -34,6 +34,7 @@ a breathing rhythm. The classifier output and its 92 % confidence are part of th
 | Harm forecast | linear extrapolation of the smoothed cabin trend to 40 °C, only from within 20 °C of it (a cold cabin warming up is not a heat risk) |
 | Harm threshold | 40 °C cabin |
 | Engine interlock | never start a combustion engine in a closed garage or with CO > 35 ppm |
+| Radar lost | fail safe: once an occupant has been detected, the rescue carries on as if they were still inside and the carer is told at once; before any detection only the fault is reported |
 | Energy reserve | 8 % battery kept for the emergency call |
 | Economy climate | when the climate would last less than 2 hours |
 | Windows | 30 % in a closed private garage (fan only); 5 % crack in a public place only when no climate is possible and the cabin passes 35 °C |

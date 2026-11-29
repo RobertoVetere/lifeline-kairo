@@ -66,6 +66,7 @@ static void frame_to_inputs(const ll_wire_frame *f, ll_inputs *in) {
     in->key_nearby = (f->flags & LL_F_KEY_NEARBY) != 0;
     in->door_opened = (f->flags & LL_F_DOOR_OPENED) != 0;
     in->carer_ack = (f->flags & LL_F_CARER_ACK) != 0;
+    in->occupant_sensor_lost = (f->flags & LL_F_RADAR_LOST) != 0;
     in->vehicle = (ll_vehicle)f->vehicle;
     in->place = (ll_place)f->place;
 }
@@ -193,6 +194,11 @@ int main(int argc, char **argv) {
             /* Without a fresh verdict the arbiter keeps the last one: it never invents an occupant. */
             in.occupant = cls.occupant;
             in.occupant_conf = cls.confidence;
+            if (in.occupant_sensor_lost) { /* the window is frozen: the arbiter falls back to its fail-safe rule */
+                in.occupant = LL_OCC_NONE;
+                in.occupant_conf = 0.0f;
+                cls_ok = false;
+            }
             ll_step(&state, &in, &out);
         }
 

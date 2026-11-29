@@ -32,6 +32,7 @@ typedef struct {
     uint32_t carer_ack_ms;   /* 0 = carer never answers */
     uint32_t door_open_ms;   /* 0 = nobody comes back during the scenario */
     uint32_t duration_ms;
+    uint32_t radar_fault_ms; /* 0 = never; otherwise the cabin radar ECU fails at this time */
 } ll_scenario;
 
 /** Plant state. */

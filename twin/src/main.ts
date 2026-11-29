@@ -10,7 +10,7 @@ import { SandboxCore } from './sandbox.ts'
 import { parseSession, tickAt, type Session } from './session.ts'
 import { loadCar } from './twin/car.ts'
 import { TwinRig, type InfoState, type UnitId } from './twin/rig.ts'
-import { XRPanel } from './xrpanel.ts'
+import { XRPanel, applySandboxButton } from './xrpanel.ts'
 
 type IndexEntry = { id: string; title: string; file: string }
 
@@ -180,6 +180,11 @@ async function main(): Promise<void> {
           const i = index.findIndex((e) => e.id === session?.header.scenario)
           void load(index[(i + 1) % index.length]?.id ?? '')
         }
+        if (b === 'sandbox' && core) {
+          panel.sandbox ??= { outsideC: 40, socPct: 40, vehicle: 0, place: 0, occupant: 1, minutes: 30 }
+          runSandbox(panel.sandbox)
+        }
+        if (b && panel.sandbox && session?.header.source === 'wasm' && applySandboxButton(panel.sandbox, b)) runSandbox(panel.sandbox)
         if (b === 'scale') {
           tableScale = !tableScale
           place(true)

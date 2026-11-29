@@ -10,6 +10,7 @@ Five bare-metal firmwares (`ecu/`, about 1.3–3.5 KB each) run on emulated STM3
 | 0x701 | HIL rig | 8 B | cabin and outside temperature |
 | 0x702 | HIL rig | 16 B | state of charge, CO, battery energy, vehicle type, place |
 | 0x703 | HIL rig | 8 B | locks, key, door, carer acknowledgement, scenario time |
+| 0x7F0 | HIL rig | 1 B | fault injection: target ECU (1 = the cabin radar goes silent) |
 | 0x120 | radar ECU | 64 B | validated radar window |
 | 0x121 | radar ECU | 8 B | window sequence, motion RMS, sensor health |
 | 0x210 | climate ECU | 12 B | temperatures, mode, setpoint, compressor %, fan % |
@@ -25,7 +26,7 @@ Five bare-metal firmwares (`ecu/`, about 1.3–3.5 KB each) run on emulated STM3
 - **Climate ECU**: proportional compressor control towards the commanded setpoint, plus fan.
 - **Body ECU**: window motor at 10 %/s, horn pattern, hazard flasher, notification counter and eCall flag.
 - **Power ECU**: owns its engine interlock. It refuses a start if the car is electric, in a closed garage, CO is above 35 ppm or fuel is empty, whatever the central computer asks.
-- **Zonal gateway**: builds one frame for the central computer per 50 ms restbus cycle from ECU status, turns each decision into the three commands (refreshed every 200 ms) and mirrors every bus frame to the host link. Pacing the frame by the cycle, not by the emulated clock, keeps exactly 20 frames per second however fast Renode runs.
+- **Zonal gateway**: builds one frame for the central computer per 50 ms restbus cycle from ECU status, turns each decision into the three commands (refreshed every 200 ms) and mirrors every bus frame to the host link. Pacing the frame by the cycle, not by the emulated clock, keeps exactly 20 frames per second however fast Renode runs. If the radar ECU stays silent for 500 ms the gateway flags it as lost in every frame, and QNX switches to its fail-safe rule.
 
 ## HIL rig
 

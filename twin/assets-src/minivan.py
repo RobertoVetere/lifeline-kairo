@@ -28,6 +28,29 @@ for o in parts:
     else:
         o.name = "body_" + mat.replace(".", "_")
     o.data.materials.clear()
+# Front door glass as separate meshes so the twin can roll it down (side-facing glass ahead of the B-pillar).
+import bmesh  # noqa: E402
+
+glass = next(o for o in parts if o.name == "glass")
+for side, sign in (("left", 1), ("right", -1)):
+    bm = bmesh.new()
+    bm.from_mesh(glass.data)
+    bm.faces.ensure_lookup_table()
+    keep = [f for f in bm.faces if f.normal.x * sign > 0.6 and f.calc_center_median().y < -0.2]
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f not in keep], context="FACES")
+    mesh = bpy.data.meshes.new(f"door_window_{side}")
+    bm.to_mesh(mesh)
+    bm.free()
+    win = bpy.data.objects.new(f"door_window_{side}", mesh)
+    win.matrix_world = glass.matrix_world.copy()  # unparented: its translation then moves along world up
+    glass.users_collection[0].objects.link(win)
+    print("window", side, len(mesh.polygons), "faces")
+bm = bmesh.new()
+bm.from_mesh(glass.data)
+bmesh.ops.delete(bm, geom=[f for f in bm.faces if abs(f.normal.x) > 0.6 and f.calc_center_median().y < -0.2], context="FACES")
+bm.to_mesh(glass.data)
+bm.free()
+
 for img in list(bpy.data.images):
     bpy.data.images.remove(img)
 

@@ -156,7 +156,7 @@ int main(int argc, char **argv) {
     const uint32_t dt_ms = (uint32_t)(50.0 * speed);
     double next = now_s();
     uint32_t eth_up = 0, reports = 0;
-    int hog_sent = 0, calm_sent = 0, crash_sent = 0;
+    int hog_sent = 0, calm_sent = 0, crash_sent = 0, fault_sent = 0;
     char h1[40], h2[40], h3[40], h4[40];
 
     /* Let the network settle and the arbiter see a fresh session. */
@@ -172,6 +172,12 @@ int main(int argc, char **argv) {
         /* Restbus: the physical world as the sensors would measure it. */
         ll_inputs in;
         ll_sense(&p, sc, &in);
+        if (in.occupant_sensor_lost && !fault_sent) { /* fault injection: the radar ECU hangs */
+            uint8_t target = 1;
+            inject(CAN_HIL_FAULT, &target, 1);
+            fault_sent = 1;
+            fprintf(out, "{\"type\":\"event\",\"t_ms\":%u,\"event\":\"radar_ecu_fault\"}\n", p.t_ms);
+        }
         int8_t wave[LL_WAVE_LEN];
         ll_radar_window(&p, sc, wave);
         inject(CAN_HIL_RADAR_RAW, wave, 64);

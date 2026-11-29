@@ -32,6 +32,7 @@ const SHORT: Record<string, string> = {
   'ev-low-battery': 'EV · low battery',
   'carer-returns': 'Carer returns',
   'bag-on-seat': 'Bag on the seat',
+  'radar-fault': 'Radar ECU fails',
 }
 
 const CSS = `
@@ -335,9 +336,9 @@ export class Hud {
     g.font = '19px Inter, system-ui, sans-serif'
     s.events.forEach((e, i) => {
       const ex = x(e.t_ms)
-      g.fillStyle = e.event.includes('crash') ? '#ff3b30' : e.event.includes('hog') ? '#ffb020' : '#39ff9c'
+      g.fillStyle = e.event.includes('crash') || e.event.includes('fault') ? '#ff3b30' : e.event.includes('hog') ? '#ffb020' : '#39ff9c'
       g.fillRect(ex - 2, 4, 4, 80)
-      g.fillText(e.event.replace('infotainment_', 'infotainment '), ex + 6, i % 2 ? 84 : 22)
+      g.fillText(e.event.replace('infotainment_', 'infotainment ').replace('radar_ecu_fault', 'radar ECU dies'), ex + 6, i % 2 ? 84 : 22)
     })
     g.fillStyle = '#ffffff'
     g.fillRect(x(ms) - 2, 0, 4, h)

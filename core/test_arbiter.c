@@ -51,6 +51,10 @@ static run_summary run(const char *id) {
         ll_class cls = ll_classify(wave);
         in.occupant = cls.occupant; /* the arbiter only knows what the classifier says */
         in.occupant_conf = cls.confidence;
+        if (in.occupant_sensor_lost) { /* no radar data any more: the classifier has nothing to say */
+            in.occupant = LL_OCC_NONE;
+            in.occupant_conf = 0.0f;
+        }
         ll_step(&s, &in, &out);
         if (out.stage > r.max_stage) r.max_stage = out.stage;
         if (!r.warn_ms && out.stage >= LL_STAGE_WARN_CARER) r.warn_ms = p.t_ms;
@@ -109,6 +113,27 @@ static void test_scenarios(void) {
     run_summary bag = run("bag-on-seat");
     CHECK(bag.max_stage == LL_STAGE_IDLE, "bag: no rescue for an object");
     CHECK(bag.interlocks_seen & LL_I_NOT_A_PERSON, "bag: classified as not a person");
+
+    run_summary lost = run("radar-fault");
+    CHECK(lost.interlocks_seen & LL_I_SENSOR_LOST, "radar fault: sensor loss reported");
+    CHECK(lost.end_stage == LL_STAGE_EMERGENCY, "radar fault: rescue carries on to the emergency call");
+    CHECK(lost.ecall_ms > 0 && lost.ecall_ms <= LL_CONFIRM_MS + LL_ECALL_AFTER_MS + 100u, "radar fault: eCall on schedule");
+    CHECK(lost.max_cabin_c < LL_HARM_TEMP_C, "radar fault: cabin still kept below harm");
+
+    {
+        /* Radar lost before anything was detected: report the fault, but there is nobody to rescue. */
+        ll_state st;
+        ll_inputs in;
+        ll_outputs o;
+        memset(&in, 0, sizeof in);
+        ll_init(&st);
+        in.t_ms = 1000;
+        in.cabin_temp_c = 30.0f;
+        in.car_locked = true;
+        in.occupant_sensor_lost = true;
+        ll_step(&st, &in, &o);
+        CHECK(o.stage == LL_STAGE_IDLE && (o.interlocks & LL_I_SENSOR_LOST), "radar lost while idle: fault only");
+    }
 
     run_summary back = run("carer-returns");
     CHECK(back.alarm_ms == 0, "carer acknowledged: no exterior alarm");

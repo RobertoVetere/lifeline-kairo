@@ -23,6 +23,7 @@ void ll_init(ll_state *s) {
     s->last_reason = LL_R_NONE;
     s->last_notify_bucket = -1;
     s->last_signature = 0;
+    s->sensor_lost = false;
 }
 
 float ll_minutes_to_harm(float cabin_temp_c, float slope_c_per_min) {
@@ -70,6 +71,7 @@ const char *ll_reason_text(uint16_t reason) {
     case LL_R_CARER_RETURNED: return "Carer returned: standing down";
     case LL_R_COLD_RISK: return "Cabin too cold: heating";
     case LL_R_ACKED_WAITING: return "Carer on the way: keeping the cabin safe";
+    case LL_R_SENSOR_LOST: return "Cabin radar lost: assuming the child is still inside";
     default: return "Monitoring";
     }
 }
@@ -170,8 +172,27 @@ bool ll_step(ll_state *s, const ll_inputs *in, ll_outputs *out) {
     }
 
     bool person = is_vulnerable(in->occupant) && in->occupant_conf >= 0.6f;
-    if (in->occupant == LL_OCC_OBJECT) out->interlocks |= LL_I_NOT_A_PERSON;
+    if (in->occupant == LL_OCC_OBJECT && !in->occupant_sensor_lost) out->interlocks |= LL_I_NOT_A_PERSON;
     bool alone = person && in->car_locked && !in->key_nearby;
+
+    /*
+     * Fail safe on sensor loss: without the radar nobody can see the child leave, so once an occupant has been
+     * detected the arbiter keeps assuming they are inside and carries on with the rescue. Before any detection
+     * there is nothing to rescue, only a fault to report.
+     */
+    bool lost_now = false;
+    if (in->occupant_sensor_lost) {
+        out->interlocks |= LL_I_SENSOR_LOST;
+        if (s->stage != LL_STAGE_IDLE) {
+            person = true;
+            alone = in->car_locked && !in->key_nearby;
+            if (!s->sensor_lost) {
+                lost_now = true;
+                reason = LL_R_SENSOR_LOST;
+            }
+        }
+    }
+    s->sensor_lost = in->occupant_sensor_lost;
 
     if (!person && s->stage != LL_STAGE_IDLE) {
         s->stage = LL_STAGE_IDLE;
@@ -245,7 +266,7 @@ bool ll_step(ll_state *s, const ll_inputs *in, ll_outputs *out) {
         }
 
         int32_t bucket = (int32_t)(since / LL_NOTIFY_EVERY_MS);
-        out->notify_app = bucket != s->last_notify_bucket;
+        out->notify_app = bucket != s->last_notify_bucket || lost_now; /* tell the carer at once */
         s->last_notify_bucket = bucket;
         out->lights = true;
         out->horn = s->stage >= LL_STAGE_ALARM && !s->acked;

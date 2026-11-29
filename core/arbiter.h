@@ -53,6 +53,7 @@ typedef struct {
     bool key_nearby;          /* the key or phone of the driver is near the car */
     bool door_opened;         /* any door opened this tick (a carer is back) */
     bool carer_ack;           /* the carer acknowledged the phone warning */
+    bool occupant_sensor_lost; /* the cabin radar stopped reporting (ECU or bus fault) */
     ll_vehicle vehicle;
     ll_place place;
 } ll_inputs;
@@ -86,6 +87,7 @@ typedef struct {
 #define LL_R_CARER_RETURNED 8u
 #define LL_R_COLD_RISK 9u
 #define LL_R_ACKED_WAITING 10u
+#define LL_R_SENSOR_LOST 11u
 
 /* Interlock bits: hazards that made the arbiter refuse an action. */
 #define LL_I_ENGINE_ENCLOSED 0x0001u   /* combustion engine in an enclosed space */
@@ -93,6 +95,7 @@ typedef struct {
 #define LL_I_ENERGY_RESERVE 0x0004u    /* battery kept for the emergency call */
 #define LL_I_WINDOWS_STREET 0x0008u    /* windows kept almost closed in a public place */
 #define LL_I_NOT_A_PERSON 0x0010u      /* the occupant is an object: no rescue */
+#define LL_I_SENSOR_LOST 0x0020u       /* cabin radar lost: the occupant is assumed to be still inside */
 
 /** Tuning constants, public so the twin can show them. */
 #define LL_CONFIRM_MS 10000u            /* stable detection before acting (Euro NCAP style) */
@@ -118,6 +121,7 @@ typedef struct {
     uint16_t last_reason;
     int32_t last_notify_bucket;  /* phone reminders are repeated once per minute */
     uint32_t last_signature;     /* compact copy of the last decision, to report changes */
+    bool sensor_lost;            /* the cabin radar was lost on the previous tick */
 } ll_state;
 
 /** Resets the arbiter to its idle state. */

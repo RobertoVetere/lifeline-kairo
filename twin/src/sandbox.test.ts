@@ -58,3 +58,19 @@ describe('sandbox', () => {
     expect(s.ticks.some((t) => t.hvac === 2)).toBe(false)
   })
 })
+
+describe('XR sandbox controls', async () => {
+  const { applySandboxButton } = await import('./xrpanel.ts')
+  it('steps and clamps the values like the browser sliders', () => {
+    const o: SandboxOptions = { ...opts, outsideC: 48, socPct: 5 }
+    applySandboxButton(o, 'temp+')
+    applySandboxButton(o, 'soc-')
+    expect(o.outsideC).toBe(50)
+    expect(o.socPct).toBe(0)
+    applySandboxButton(o, 'place')
+    applySandboxButton(o, 'place')
+    applySandboxButton(o, 'place')
+    expect(o.place).toBe(0)
+    expect(applySandboxButton(o, 'play')).toBe(false)
+  })
+})

@@ -104,6 +104,7 @@ export const REASONS: Record<number, string> = {
   8: 'Carer returned: standing down',
   9: 'Cabin too cold: heating',
   10: 'Carer on the way: keeping the cabin safe',
+  11: 'Cabin radar lost: assuming the child is still inside',
 }
 
 /** Same bits as LL_I_* in core/arbiter.h. */
@@ -113,9 +114,13 @@ export const INTERLOCKS: Array<[number, string]> = [
   [0x04, 'Battery reserve kept for the emergency call'],
   [0x08, 'Windows kept almost closed in a public place'],
   [0x10, 'Not a person: no rescue'],
+  [0x20, 'Cabin radar lost: child assumed inside'],
 ]
 
 /** Same bits as LL_RB_* in core/wire.h. */
+/** Interlock bit set when the cabin radar ECU stopped reporting (LL_I_SENSOR_LOST). */
+export const RADAR_LOST = 0x20
+
 export const BIT = { notify: 0x01, horn: 0x02, lights: 0x04, engine: 0x08, ecall: 0x10, stale: 0x20 } as const
 
 /**

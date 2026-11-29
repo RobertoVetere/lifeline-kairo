@@ -44,6 +44,7 @@ int main(void) {
     hal_init();
     can_init();
     uint32_t seq = 0, t_last = 0;
+    bool silent = false; /* injected fault: the ECU hangs and stops publishing until the next scenario */
     can_frame f;
     for (;;) {
         hal_ms();
@@ -51,8 +52,9 @@ int main(void) {
             hal_sleep();
             continue;
         }
-        if (new_scenario(&f, &t_last)) seq = 0;
-        if (f.id != CAN_HIL_RADAR_RAW || f.len != 64) continue;
+        if (new_scenario(&f, &t_last)) seq = 0, silent = false;
+        if (f.id == CAN_HIL_FAULT && f.len >= 1 && f.data[0] == 1) silent = true;
+        if (silent || f.id != CAN_HIL_RADAR_RAW || f.len != 64) continue;
         /* Validation: reject saturated windows (sensor fault) before publishing. */
         int32_t sum = 0, sat = 0;
         int64_t sq = 0;
@@ -254,7 +256,7 @@ int main(void) {
     uint8_t climate[12] = {0}, body[12] = {0}, power[16] = {0};
     uint32_t seq = 0, next_cmd = 0, t_last = 0;
     bool frame_due = false;
-    uint32_t quiet_until = 0;
+    uint32_t quiet_until = 0, radar_last = 0; /* radar_last: when the radar ECU last reported */
     uint8_t seen = 0; /* ECUs heard from since the scenario started: no frame for QNX until all four reported */
     uint8_t last_climate[2] = {0xFF, 0xFF}, last_body[4] = {0xFF, 0xFF, 0xFF, 0xFF}, last_power = 0xFF;
     can_frame f;
@@ -267,7 +269,7 @@ int main(void) {
         bool settled = now >= quiet_until;
         while (can_recv(&f)) {
             if (f.id == CAN_RADAR_WINDOW && f.len == 64) memcpy(radar, f.data, 64), seen |= settled ? 1u : 0u;
-            else if (f.id == CAN_RADAR_STATUS && f.len >= 6) memcpy(&radar_rms, f.data + 4, 2);
+            else if (f.id == CAN_RADAR_STATUS && f.len >= 6) memcpy(&radar_rms, f.data + 4, 2), radar_last = now;
             else if (f.id == CAN_CLIMATE_STATUS && f.len >= 12) memcpy(climate, f.data, 12), seen |= settled ? 2u : 0u;
             else if (f.id == CAN_BODY_STATUS && f.len >= 12) memcpy(body, f.data, 12), seen |= settled ? 4u : 0u;
             else if (f.id == CAN_POWER_STATUS && f.len >= 16) memcpy(power, f.data, 16), seen |= settled ? 8u : 0u;
@@ -292,6 +294,7 @@ int main(void) {
                             have_rep = false;
                             seen = 0;
                             quiet_until = hal_ms() + 2u * STATUS_PERIOD_MS;
+                            radar_last = hal_ms();
                             memset(climate, 0, sizeof climate);
                             memset(body, 0, sizeof body);
                             memset(power, 0, sizeof power);
@@ -354,7 +357,8 @@ int main(void) {
             out.place = power[14];
             out.radar_motion_mm = (float)radar_rms / 100.0f;
             out.flags = (uint8_t)((body[3] ? LL_F_LOCKED : 0) | (body[4] ? LL_F_DOOR_OPENED : 0) |
-                                  (body[5] ? LL_F_CARER_ACK : 0));
+                                  (body[5] ? LL_F_CARER_ACK : 0) |
+                                  (now - radar_last > 500u ? LL_F_RADAR_LOST : 0)); /* 10 radar cycles missed */
             memcpy(out.radar_wave, radar, 64);
             send_record(LINK_REC_ETH, (const uint8_t *)&out, sizeof out, 0, 0);
         }

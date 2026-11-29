@@ -12,15 +12,17 @@
 
 static const ll_scenario SCENARIOS[] = {
     {"ev-street", "EV parked in the street, 35 °C, sunny", LL_VEHICLE_EV, LL_PLACE_STREET, LL_OCC_CHILD,
-     35.0f, 30.0f, 20.0f, 62.0f, 60.0f, 0, 0, 40u * 60000u},
+     35.0f, 30.0f, 20.0f, 62.0f, 60.0f, 0, 0, 40u * 60000u, 0},
     {"ice-garage", "Petrol car in a closed garage, 32 °C", LL_VEHICLE_ICE, LL_PLACE_GARAGE_CLOSED, LL_OCC_CHILD,
-     32.0f, 29.0f, 6.0f, 70.0f, 0.0f, 0, 0, 40u * 60000u},
+     32.0f, 29.0f, 6.0f, 70.0f, 0.0f, 0, 0, 40u * 60000u, 0},
     {"ev-low-battery", "EV with 14 % battery in the street, 33 °C", LL_VEHICLE_EV, LL_PLACE_STREET, LL_OCC_CHILD,
-     33.0f, 29.0f, 18.0f, 14.0f, 60.0f, 0, 0, 40u * 60000u},
+     33.0f, 29.0f, 18.0f, 14.0f, 60.0f, 0, 0, 40u * 60000u, 0},
     {"bag-on-seat", "Shopping bag moving on the seat (no person)", LL_VEHICLE_EV, LL_PLACE_STREET, LL_OCC_OBJECT,
-     35.0f, 30.0f, 20.0f, 62.0f, 60.0f, 0, 0, 10u * 60000u},
+     35.0f, 30.0f, 20.0f, 62.0f, 60.0f, 0, 0, 10u * 60000u, 0},
+    {"radar-fault", "Cabin radar ECU fails while the child is alone", LL_VEHICLE_EV, LL_PLACE_STREET, LL_OCC_CHILD,
+     35.0f, 30.0f, 20.0f, 62.0f, 60.0f, 0, 0, 15u * 60000u, 180000u},
     {"carer-returns", "Carer answers and comes back after 4 minutes", LL_VEHICLE_EV, LL_PLACE_STREET, LL_OCC_CHILD,
-     35.0f, 30.0f, 20.0f, 62.0f, 60.0f, 60000u, 240000u, 8u * 60000u},
+     35.0f, 30.0f, 20.0f, 62.0f, 60.0f, 60000u, 240000u, 8u * 60000u, 0},
 };
 
 int ll_scenario_count(void) { return (int)(sizeof SCENARIOS / sizeof SCENARIOS[0]); }
@@ -88,6 +90,7 @@ void ll_sense(const ll_plant *p, const ll_scenario *sc, ll_inputs *in) {
     in->occupant_conf = sc->occupant == LL_OCC_NONE ? 0.0f : 0.92f;
     in->car_locked = sc->door_open_ms == 0 || p->t_ms < sc->door_open_ms;
     in->key_nearby = false;
+    in->occupant_sensor_lost = sc->radar_fault_ms != 0 && p->t_ms >= sc->radar_fault_ms;
     in->door_opened = sc->door_open_ms != 0 && p->t_ms >= sc->door_open_ms && p->t_ms < sc->door_open_ms + 200u;
     in->carer_ack = sc->carer_ack_ms != 0 && p->t_ms >= sc->carer_ack_ms;
     in->vehicle = sc->vehicle;

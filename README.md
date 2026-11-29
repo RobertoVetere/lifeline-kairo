@@ -55,7 +55,7 @@ core/build/hil_host ev-street sessions/ev-street.jsonl --speed 20 --hog 300 --ca
 
 The ECUs reset themselves when a new scenario starts, so one network can record every scenario. On a two-core machine, pin QEMU and Renode to different cores as shown, or the emulators fight for the CPU.
 
-Scenarios: `ev-street`, `ice-garage`, `ev-low-battery`, `bag-on-seat`, `carer-returns`.
+Scenarios: `ev-street`, `ice-garage`, `ev-low-battery`, `bag-on-seat`, `carer-returns`, `radar-fault` (the cabin radar ECU dies mid-rescue).
 
 ## Licence
 

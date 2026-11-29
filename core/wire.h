@@ -18,6 +18,7 @@
 #define LL_F_KEY_NEARBY 0x02u
 #define LL_F_DOOR_OPENED 0x04u
 #define LL_F_CARER_ACK 0x08u
+#define LL_F_RADAR_LOST 0x10u   /* the gateway lost the cabin radar ECU */
 
 #pragma pack(push, 1)
 /** Sensor frame: everything the arbiter may know about the car for one tick. */

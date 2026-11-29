@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # Builds a QNX OS 8.0 x86_64 QEMU image with the Lifeline processes started at boot.
-# Requires the QNX SDP 8.0 environment (source <sdp>/qnxsdp-env.sh) and `make -C qnx` done first.
+# Requires the QNX SDP 8.0 environment (source <sdp>/qnxsdp-env.sh). Builds the QNX binaries first.
 # usage: tools/qnx-image.sh [workdir]
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 WORK="${1:-$ROOT/qnx/vm}"
+make -C "$ROOT/qnx" >/dev/null
 BIN="$ROOT/qnx/build/x86_64"
 
 for f in lifelined lifeline-classifierd lifeline-arbiterd lifeline-infotainmentd; do

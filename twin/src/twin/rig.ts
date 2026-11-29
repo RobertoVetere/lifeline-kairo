@@ -7,7 +7,7 @@ import * as THREE from 'three'
 import type { CarRig } from './car.ts'
 import { makeLabel, type Label } from './label.ts'
 import { dotTexture, heatMaterial, unitMaterial } from './materials.ts'
-import { BIT, HVAC, OCCUPANTS, REASONS, STAGES, interlockTexts, type Session, type Tick } from '../session.ts'
+import { BIT, HVAC, OCCUPANTS, RADAR_LOST, REASONS, STAGES, interlockTexts, type Session, type Tick } from '../session.ts'
 
 export type UnitId = 'qnx' | 'gateway' | 'radar' | 'climate' | 'body' | 'power' | 'telematics' | 'infotainment'
 
@@ -358,13 +358,14 @@ export class TwinRig {
     const lightsOn = (tick.bits & BIT.lights) !== 0
     const horn = (tick.bits & BIT.horn) !== 0
     const ecall = (tick.bits & BIT.ecall) !== 0
+    const lost = (tick.interlocks & RADAR_LOST) !== 0
 
     // Message traffic: periodic sensor frames and commands on every decision change.
     if (playing) {
       this.sensorClock += dt
       if (this.sensorClock > 0.7) {
         this.sensorClock = 0
-        this.uplink('radar')
+        if (!lost) this.uplink('radar')
         this.uplink('climate')
         this.uplink('power')
       }
@@ -400,6 +401,12 @@ export class TwinRig {
       u.activity = Math.max(0, u.activity - dt * 1.8)
       let base = 0.55 + u.activity * 2.2
       if (u.id === 'qnx') base += 0.4 + 0.25 * Math.sin(time * 6)
+      if (u.id === 'radar') {
+        if (lost) {
+          u.mat.emissive.set(Math.sin(time * 10) > 0 ? '#ff2d2d' : '#200000')
+          base = 1.6
+        } else u.mat.emissive.set(u.color)
+      }
       if (u.id === 'infotainment') {
         if (info === 'crashed') {
           u.mat.emissive.set(Math.sin(time * 18) > 0 ? '#ff2d2d' : '#300000')
@@ -427,7 +434,8 @@ export class TwinRig {
     const occ = s?.header.occupant ?? 0
     const cloudMat = this.cloud.material as THREE.PointsMaterial
     const detected = stage >= 1
-    cloudMat.color.set((tick.cls ?? occ) === 4 ? '#ffd166' : detected ? '#5dffb0' : '#d8f3ff')
+    cloudMat.color.set(lost ? '#ff8a8a' : (tick.cls ?? occ) === 4 ? '#ffd166' : detected ? '#5dffb0' : '#d8f3ff')
+    this.radarCone.visible = !lost
     const breath = occ === 4 ? 0.3 * Math.sin(time * 0.7) : Math.sin(time * ((tick.bpm || 30) / 60) * Math.PI * 2)
     const pos = this.cloud.geometry.getAttribute('position') as THREE.BufferAttribute
     const arr = pos.array as Float32Array
@@ -443,7 +451,10 @@ export class TwinRig {
     const occName = OCCUPANTS[verdict] ?? 'Unknown'
     const conf = tick.cls_conf !== undefined ? ` · ${tick.cls_conf} %` : ''
     const who = this.session?.header.source === 'wasm' ? 'Classifier' : 'QNX classifier'
-    this.occLabel.set(
+    if (lost)
+      this.occLabel.set('Cabin radar LOST', ['no frames since the ECU died', 'child assumed inside: rescue continues'], '#ff6b6b')
+    else
+      this.occLabel.set(
       verdict === 4 ? `${who}: object${conf}` : `${who}: ${occName.toLowerCase()}${conf}`,
       verdict === 4 ? ['no breathing rhythm', 'not a person: no rescue'] : [`breathing ${(tick.cls_bpm ?? tick.bpm).toFixed(0)}/min`, stage >= 2 ? 'alone in the car: CONFIRMED' : stage === 1 ? 'confirming…' : 'monitoring'],
       verdict === 4 ? '#ffd166' : '#5dffb0',
@@ -535,6 +546,13 @@ export function describe(id: UnitId, t: Tick, s: Session | null, info: InfoState
     case 'gateway':
       return lines('CAN FD ↔ central computer link', e ? `bus      ${e.frames} frames so far` : 'frames 20/s · reports 20/s', 'builds every QNX frame from ECU data')
     case 'radar':
+      if ((t.interlocks & RADAR_LOST) !== 0)
+        return lines(
+          'status   SILENT · no frames on the bus',
+          'gateway  flags the radar as lost after 10 cycles',
+          'QNX      keeps the rescue going: child assumed inside',
+          e ? `last     window #${e.radar_seq}` : '',
+        )
       return lines(
         `verdict  ${OCCUPANTS[t.cls ?? s?.header.occupant ?? 0] ?? '?'}${t.cls_conf !== undefined ? ` (${t.cls_conf} %)` : ''}`,
         `breath   ${(t.cls_bpm ?? t.bpm).toFixed(0)}/min · rhythm ${t.cls_per ?? '—'} %`,

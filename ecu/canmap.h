@@ -12,6 +12,7 @@
 #define CAN_HIL_CABIN 0x701u       /* 8 B: cabin temperature f32, outside temperature f32 */
 #define CAN_HIL_POWER 0x702u       /* 16 B: state of charge f32, CO ppm f32, battery kWh f32, vehicle u8, place u8 */
 #define CAN_HIL_BODY 0x703u        /* 8 B: locked, key nearby, door opened, carer ack, scenario time ms u32 */
+#define CAN_HIL_FAULT 0x7F0u       /* 1 B: fault injection, target ECU (1 = cabin radar goes silent) */
 
 /* ECU status frames. */
 #define CAN_RADAR_WINDOW 0x120u    /* 64 B: validated radar window */

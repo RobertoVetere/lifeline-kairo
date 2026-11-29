@@ -121,7 +121,8 @@ int main(int argc, char **argv) {
         f.occupant = (uint8_t)in.occupant;
         f.occupant_conf_pct = (uint8_t)(in.occupant_conf * 100.0f);
         f.flags = (uint8_t)((in.car_locked ? LL_F_LOCKED : 0) | (in.key_nearby ? LL_F_KEY_NEARBY : 0) |
-                            (in.door_opened ? LL_F_DOOR_OPENED : 0) | (in.carer_ack ? LL_F_CARER_ACK : 0));
+                            (in.door_opened ? LL_F_DOOR_OPENED : 0) | (in.carer_ack ? LL_F_CARER_ACK : 0) |
+                            (in.occupant_sensor_lost ? LL_F_RADAR_LOST : 0));
         f.vehicle = (uint8_t)in.vehicle;
         f.place = (uint8_t)in.place;
         ll_radar_window(&p, sc, f.radar_wave);
