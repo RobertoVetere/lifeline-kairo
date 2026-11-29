@@ -51,6 +51,7 @@ No game rules: the twin replays decisions recorded from the QNX arbiter (`../ses
 ## Batch log
 Most recent on top. Each batch: date and time, build (sha), what changed, what was measured (FPS per scene), what to watch.
 
+- 2026-11-29 01:30 — sessions recorded through QNX + 5 STM32 ECUs on CAN FD (HIL); inspector shows ECU state, classifier verdict and raw CAN frames; "Try to break it" panel runs `core/` compiled to WebAssembly (`public/sandbox/lifeline.wasm`, built with `make -C core wasm`) live while the visitor drags the controls. Not yet measured on Quest.
 - 2026-11-28 23:50 — first prototype: X-ray car (Khronos CarConcept, CC BY), 8 units with harness and message pulses, cabin heat volume, radar point cloud, airflow, lights/horn/alarm/eCall effects, HUD with escalation ladder, QNX timing and inspector, timeline with recorded fault injections, XR panel with controller/hand selection. Replays 5 sessions recorded on QNX OS 8.0. Not yet measured on Quest.
 
 ## Parked

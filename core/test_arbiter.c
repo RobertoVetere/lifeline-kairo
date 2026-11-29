@@ -74,6 +74,8 @@ static run_summary run(const char *id) {
 }
 
 static void test_pure_functions(void) {
+    CHECK(ll_minutes_to_harm(-5.0f, 6.0f) >= 999.0f, "a cold cabin warming up is not a heat forecast");
+
     CHECK(ll_minutes_to_harm(30.0f, 1.0f) > 9.9f && ll_minutes_to_harm(30.0f, 1.0f) < 10.1f, "harm forecast");
     CHECK(ll_minutes_to_harm(30.0f, 0.0f) >= 999.0f, "no rise, no harm");
     CHECK(ll_minutes_to_harm(41.0f, 0.5f) == 0.0f, "already harmful");

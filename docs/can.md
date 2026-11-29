@@ -25,10 +25,12 @@ Five bare-metal firmwares (`ecu/`, about 1.3–3.5 KB each) run on emulated STM3
 - **Climate ECU**: proportional compressor control towards the commanded setpoint, plus fan.
 - **Body ECU**: window motor at 10 %/s, horn pattern, hazard flasher, notification counter and eCall flag.
 - **Power ECU**: owns its engine interlock. It refuses a start if the car is electric, in a closed garage, CO is above 35 ppm or fuel is empty, whatever the central computer asks.
-- **Zonal gateway**: builds the 50 ms frame for the central computer from ECU status, turns each decision into the three commands (refreshed every 200 ms) and mirrors every bus frame to the host link.
+- **Zonal gateway**: builds one frame for the central computer per 50 ms restbus cycle from ECU status, turns each decision into the three commands (refreshed every 200 ms) and mirrors every bus frame to the host link. Pacing the frame by the cycle, not by the emulated clock, keeps exactly 20 frames per second however fast Renode runs.
 
 ## HIL rig
 
 `core/hil_host` plays the physical world, the way a restbus simulator does on an automotive bench. It injects sensor values as CAN frames every 50 ms and moves the plant only from what the ECUs report: compressor mode and setpoint, window position and engine state. The QNX decision does not reach the plant directly. Each tick is logged to `sessions/<scenario>.jsonl` with the decision, the QNX timing and the ECU view, which the twin replays.
+
+When the rig's scenario clock (0x703) goes backwards, a new scenario has started: every ECU and the gateway return to their power-on state, so nothing carries over from the previous run.
 
 The ECUs sleep on `WFI` between SysTick interrupts, and Renode runs with a 1 ms global quantum so virtual time tracks wall time.

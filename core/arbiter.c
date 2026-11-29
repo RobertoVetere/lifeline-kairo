@@ -28,6 +28,8 @@ void ll_init(ll_state *s) {
 float ll_minutes_to_harm(float cabin_temp_c, float slope_c_per_min) {
     if (cabin_temp_c >= LL_HARM_TEMP_C) return 0.0f;
     if (slope_c_per_min <= 0.01f) return LL_NEVER;
+    /* A cold cabin warming up is not a heat hazard: only extrapolate from within 20 °C of harm. */
+    if (cabin_temp_c < LL_HARM_TEMP_C - 20.0f) return LL_NEVER;
     float m = (LL_HARM_TEMP_C - cabin_temp_c) / slope_c_per_min;
     return m > LL_NEVER ? LL_NEVER : m;
 }

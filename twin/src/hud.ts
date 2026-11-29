@@ -1,6 +1,7 @@
 /** Browser HUD: escalation ladder, live metrics, QNX timing, inspector and the timeline. */
 import { tempColor } from './twin/materials.ts'
 import { BIT, HVAC, PLACES, REASONS, STAGES, VEHICLES, decisionChanges, formatClock, interlockTexts, type Session, type Tick } from './session.ts'
+import type { SandboxOptions } from './sandbox.ts'
 import { describe, type InfoState, type UnitId } from './twin/rig.ts'
 
 export type HudActions = {
@@ -10,6 +11,8 @@ export type HudActions = {
   chooseScenario: (id: string) => void
   enterXR: (mode: 'vr' | 'ar') => void
   select: (id: UnitId | null) => void
+  /** Runs the decision core in the browser for a situation the visitor built (absent when the core failed to load). */
+  runSandbox?: (o: SandboxOptions) => void
 }
 
 const UNIT_NAMES: Record<UnitId, string> = {
@@ -73,6 +76,17 @@ body { margin: 0; background: #03060b; color: var(--txt); font: 14px/1.35 Inter,
 #clock { min-width: 108px; font-size: 13px; color: var(--dim); }
 #bar { flex: 1; height: 44px; cursor: pointer; display: block; }
 #note { position: fixed; bottom: 76px; left: 50%; transform: translateX(-50%); color: var(--dim); font-size: 12px; z-index: 5; text-align: center; }
+#sandbox { top: 388px; left: 16px; width: 290px; padding: 12px; display: none; }
+#sandbox.open { display: block; }
+#sandbox h4 { margin: 0 0 4px; font-size: 11px; letter-spacing: 0.16em; color: var(--warn); font-weight: 600; }
+#sandbox p { margin: 0 0 10px; color: var(--dim); font-size: 12px; }
+#sandbox label { display: block; margin: 9px 0 3px; font-size: 12px; color: var(--dim); }
+#sandbox label b { float: right; color: var(--txt); }
+#sandbox input[type=range] { width: 100%; accent-color: #ffb020; }
+#sandbox .seg { display: flex; gap: 4px; flex-wrap: wrap; }
+#sandbox .seg button { flex: 1; padding: 6px 6px; font-size: 12px; }
+#tabs button.try { border-color: rgba(255,176,32,0.7); color: #ffd27a; }
+#tabs button.try.on { background: rgba(255,176,32,0.18); }
 @media (max-width: 900px) { #metrics { top: auto; bottom: 76px; } #note { display: none; } #ladder { width: 220px; } #qnx, #insp { width: 230px; } }
 `
 
@@ -97,6 +111,14 @@ export class Hud {
         <div id="xr" class="panel"><button class="btn" id="vr">Enter VR</button><button class="btn" id="ar">Enter AR</button></div>
       </div>
       <div id="ladder" class="hud panel"><h4>ESCALATION</h4><div id="steps"></div><div id="reason"></div><div id="locks"></div></div>
+      <div id="sandbox" class="hud panel"><h4>TRY TO BREAK IT</h4>
+        <p>Build any situation. The same C decision core that runs on QNX, compiled to WebAssembly, decides in your browser.</p>
+        <label>Outside temperature <b id="sb-temp-v"></b></label><input id="sb-temp" type="range" min="-20" max="50" step="1" value="38">
+        <label id="sb-soc-l">Battery <b id="sb-soc-v"></b></label><input id="sb-soc" type="range" min="0" max="100" step="1" value="40">
+        <label>Car</label><div class="seg" data-k="vehicle"><button class="btn on" data-v="0">Electric</button><button class="btn" data-v="1">Petrol</button></div>
+        <label>Parked in</label><div class="seg" data-k="place"><button class="btn on" data-v="0">Street</button><button class="btn" data-v="1">Open garage</button><button class="btn" data-v="2">Closed garage</button></div>
+        <label>Left inside</label><div class="seg" data-k="occupant"><button class="btn on" data-v="1">Child</button><button class="btn" data-v="3">Pet</button><button class="btn" data-v="2">Adult</button><button class="btn" data-v="4">Bag</button><button class="btn" data-v="0">Nobody</button></div>
+      </div>
       <div id="metrics" class="hud"></div>
       <div id="qnx" class="hud panel"><h4>QNX TIMING · RECORDED ON QNX</h4>
         <div class="row"><span>Period</span><b class="mono" id="q-period"></b></div>
@@ -126,6 +148,7 @@ export class Hud {
       b.onclick = () => actions.chooseScenario(s.id)
       tabs.append(b)
     }
+    if (actions.runSandbox) this.buildSandbox(tabs, actions.runSandbox)
     this.el('steps').innerHTML = STAGES.map((n, i) => `<div class="step s${i}" data-i="${i}"><i></i>${n}</div>`).join('')
     const units = this.el('units')
     for (const [id, name] of Object.entries(UNIT_NAMES)) {
@@ -158,6 +181,39 @@ export class Hud {
     })
   }
 
+  private buildSandbox(tabs: HTMLElement, run: (o: SandboxOptions) => void): void {
+    const opts: SandboxOptions = { outsideC: 38, socPct: 40, vehicle: 0, place: 0, occupant: 1, minutes: 30 }
+    const temp = this.el('sb-temp') as HTMLInputElement
+    const soc = this.el('sb-soc') as HTMLInputElement
+    const go = (): void => {
+      opts.outsideC = Number(temp.value)
+      opts.socPct = Number(soc.value)
+      this.el('sb-temp-v').textContent = `${opts.outsideC} °C`
+      this.el('sb-soc-v').textContent = `${opts.socPct} %`
+      this.el('sb-soc-l').firstChild!.textContent = opts.vehicle === 1 ? 'Fuel ' : 'Battery '
+      run(opts)
+    }
+    temp.oninput = go
+    soc.oninput = go
+    document.querySelectorAll<HTMLElement>('#sandbox .seg').forEach((seg) => {
+      seg.querySelectorAll<HTMLButtonElement>('button').forEach((b) => {
+        b.onclick = () => {
+          seg.querySelectorAll('button').forEach((x) => x.classList.remove('on'))
+          b.classList.add('on')
+          ;(opts as Record<string, number>)[seg.dataset.k as string] = Number(b.dataset.v)
+          go()
+        }
+      })
+    })
+    const b = document.createElement('button')
+    b.textContent = 'Try to break it'
+    b.className = 'try'
+    b.dataset.id = 'sandbox'
+    b.title = 'Build your own situation and watch the real decision core react'
+    b.onclick = go
+    tabs.append(b)
+  }
+
   /** Shows which XR modes the device supports. */
   setXRSupport(vr: boolean, ar: boolean): void {
     ;(this.el('vr') as HTMLButtonElement).style.display = vr ? '' : 'none'
@@ -171,8 +227,13 @@ export class Hud {
     this.changes = decisionChanges(s)
     this.lastSig = ''
     document.querySelectorAll<HTMLButtonElement>('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.id === s.header.scenario))
+    const sandbox = s.header.source === 'wasm'
+    this.el('sandbox').classList.toggle('open', sandbox)
+    this.el('qnx').style.display = sandbox ? 'none' : ''
     const rig = s.header.source === 'qnx+can' ? 'QNX OS 8.0 + 5 STM32 ECUs on CAN FD' : 'QNX OS 8.0'
-    this.el('note').textContent = `${s.header.title} · ${VEHICLES[s.header.vehicle]} · ${PLACES[s.header.place]} — replay of a real run on ${rig} (${s.ticks.length} decisions)`
+    this.el('note').textContent = sandbox
+      ? `${s.header.title} · ${PLACES[s.header.place]} — decided in your browser by the same C core as on QNX (${s.ticks.length} decisions; real-time timing is only measured on QNX)`
+      : `${s.header.title} · ${VEHICLES[s.header.vehicle]} · ${PLACES[s.header.place]} — replay of a real run on ${rig} (${s.ticks.length} decisions)`
   }
 
   /** Updates the HUD for the current time. */

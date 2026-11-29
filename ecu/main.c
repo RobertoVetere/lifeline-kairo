@@ -27,11 +27,23 @@ __attribute__((unused)) static uint32_t rd_u32(const uint8_t *p) {
 }
 __attribute__((unused)) static void wr_u32(uint8_t *p, uint32_t v) { memcpy(p, &v, 4); }
 
+/*
+ * New scenario detection: the HIL rig's scenario clock (0x703) going backwards means the car was "parked again",
+ * so every ECU returns to its power-on state instead of carrying actuators over from the previous run.
+ */
+__attribute__((unused)) static bool new_scenario(const can_frame *f, uint32_t *last_t) {
+    if (f->id != CAN_HIL_BODY || f->len < 8) return false;
+    uint32_t t = rd_u32(f->data + 4);
+    bool reset = t < *last_t;
+    *last_t = t;
+    return reset;
+}
+
 #if defined(ROLE_RADAR)
 int main(void) {
     hal_init();
     can_init();
-    uint32_t seq = 0;
+    uint32_t seq = 0, t_last = 0;
     can_frame f;
     for (;;) {
         hal_ms();
@@ -39,6 +51,7 @@ int main(void) {
             hal_sleep();
             continue;
         }
+        if (new_scenario(&f, &t_last)) seq = 0;
         if (f.id != CAN_HIL_RADAR_RAW || f.len != 64) continue;
         /* Validation: reject saturated windows (sensor fault) before publishing. */
         int32_t sum = 0, sat = 0;
@@ -70,11 +83,12 @@ int main(void) {
     can_init();
     float cabin = 25.0f, outside = 25.0f;
     uint8_t mode = 0, setpoint = 0;
-    uint32_t next = 0;
+    uint32_t next = 0, t_last = 0;
     can_frame f;
     for (;;) {
         uint32_t now = hal_ms();
         while (can_recv(&f)) {
+            if (new_scenario(&f, &t_last)) mode = setpoint = 0;
             if (f.id == CAN_HIL_CABIN && f.len >= 8) {
                 cabin = rd_f32(f.data);
                 outside = rd_f32(f.data + 4);
@@ -113,11 +127,15 @@ int main(void) {
     uint8_t locked = 0, door = 0, ack = 0, notifications = 0;
     uint32_t t_scn = 0;
     float window = 0.0f;
-    uint32_t next = 0, last = 0;
+    uint32_t next = 0, last = 0, t_last = 0;
     can_frame f;
     for (;;) {
         uint32_t now = hal_ms();
         while (can_recv(&f)) {
+            if (new_scenario(&f, &t_last)) {
+                horn_cmd = lights_cmd = win_target = bits = prev_bits = notifications = 0;
+                window = 0.0f;
+            }
             if (f.id == CAN_CMD_BODY && f.len >= 4) {
                 horn_cmd = f.data[0];
                 lights_cmd = f.data[1];
@@ -165,11 +183,12 @@ int main(void) {
     can_init();
     float soc = 50.0f, co = 2.0f, kwh = 0.0f;
     uint8_t vehicle = 0, place = 0, request = 0;
-    uint32_t next = 0;
+    uint32_t next = 0, t_last = 0;
     can_frame f;
     for (;;) {
         uint32_t now = hal_ms();
         while (can_recv(&f)) {
+            if (new_scenario(&f, &t_last)) request = 0;
             if (f.id == CAN_HIL_POWER && f.len >= 14) {
                 soc = rd_f32(f.data);
                 co = rd_f32(f.data + 4);
@@ -233,7 +252,10 @@ int main(void) {
     uint8_t radar[64] = {0};
     uint16_t radar_rms = 0;
     uint8_t climate[12] = {0}, body[12] = {0}, power[16] = {0};
-    uint32_t seq = 0, next_frame = 0, next_cmd = 0;
+    uint32_t seq = 0, next_cmd = 0, t_last = 0;
+    bool frame_due = false;
+    uint32_t quiet_until = 0;
+    uint8_t seen = 0; /* ECUs heard from since the scenario started: no frame for QNX until all four reported */
     uint8_t last_climate[2] = {0xFF, 0xFF}, last_body[4] = {0xFF, 0xFF, 0xFF, 0xFF}, last_power = 0xFF;
     can_frame f;
 
@@ -241,12 +263,14 @@ int main(void) {
         uint32_t now = hal_ms();
 
         /* Vehicle bus -> aggregate state, and mirror every frame to the host (HIL rig and logging). */
+        /* Status frames already in flight when the scenario restarted describe the old run: wait one period. */
+        bool settled = now >= quiet_until;
         while (can_recv(&f)) {
-            if (f.id == CAN_RADAR_WINDOW && f.len == 64) memcpy(radar, f.data, 64);
+            if (f.id == CAN_RADAR_WINDOW && f.len == 64) memcpy(radar, f.data, 64), seen |= settled ? 1u : 0u;
             else if (f.id == CAN_RADAR_STATUS && f.len >= 6) memcpy(&radar_rms, f.data + 4, 2);
-            else if (f.id == CAN_CLIMATE_STATUS && f.len >= 12) memcpy(climate, f.data, 12);
-            else if (f.id == CAN_BODY_STATUS && f.len >= 12) memcpy(body, f.data, 12);
-            else if (f.id == CAN_POWER_STATUS && f.len >= 16) memcpy(power, f.data, 16);
+            else if (f.id == CAN_CLIMATE_STATUS && f.len >= 12) memcpy(climate, f.data, 12), seen |= settled ? 2u : 0u;
+            else if (f.id == CAN_BODY_STATUS && f.len >= 12) memcpy(body, f.data, 12), seen |= settled ? 4u : 0u;
+            else if (f.id == CAN_POWER_STATUS && f.len >= 16) memcpy(power, f.data, 16), seen |= settled ? 8u : 0u;
             uint8_t hdr[3] = {(uint8_t)(f.id & 0xFF), (uint8_t)(f.id >> 8), f.len};
             send_record(LINK_REC_CAN, hdr, 3, f.data, f.len);
         }
@@ -259,7 +283,23 @@ int main(void) {
                 if (rx_len >= 4 && rx[0] == LINK_REC_CAN) {
                     uint16_t id = (uint16_t)(rx[1] | (rx[2] << 8));
                     uint8_t len = rx[3];
-                    if (len <= 64 && rx_len >= 4u + len) can_send(id, rx + 4, len);
+                    if (len <= 64 && rx_len >= 4u + len) {
+                        can_frame inj = {.id = id, .len = len};
+                        memcpy(inj.data, rx + 4, len);
+                        if (inj.id == CAN_HIL_BODY) frame_due = true; /* last frame of each 50 ms restbus cycle */
+                        if (new_scenario(&inj, &t_last)) {
+                            /* Parked again: forget the last decision and the previous run's ECU state. */
+                            have_rep = false;
+                            seen = 0;
+                            quiet_until = hal_ms() + 2u * STATUS_PERIOD_MS;
+                            memset(climate, 0, sizeof climate);
+                            memset(body, 0, sizeof body);
+                            memset(power, 0, sizeof power);
+                            memset(radar, 0, sizeof radar);
+                            radar_rms = 0;
+                        }
+                        can_send(id, rx + 4, len);
+                    }
                 } else if (rx_len == 1 + sizeof rep && rx[0] == LINK_REC_ETH) {
                     memcpy(&rep, rx + 1, sizeof rep);
                     if (rep.magic == LL_WIRE_REPORT_MAGIC) have_rep = true;
@@ -295,13 +335,16 @@ int main(void) {
             last_power = pw;
         }
 
-        /* Every 50 ms: one sensor frame for the central computer, built only from ECU data. */
-        if (now >= next_frame) {
-            next_frame = now + 50u;
+        /*
+         * One sensor frame for the central computer per 50 ms restbus cycle, built only from ECU data. It is paced by
+         * the cycle rather than the emulated clock, so the frame rate stays exact however fast Renode runs.
+         */
+        if (frame_due && seen == 0x0Fu) {
+            frame_due = false;
             memset(&out, 0, sizeof out);
             out.magic = LL_WIRE_FRAME_MAGIC;
             out.seq = ++seq;
-            out.t_ms = rd_u32(body + 8);
+            out.t_ms = t_last; /* scenario time of this cycle */
             out.cabin_temp_c = rd_f32(climate);
             out.outside_temp_c = rd_f32(climate + 4);
             out.soc_pct = rd_f32(power);

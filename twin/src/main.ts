@@ -6,6 +6,7 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { SessionMode, World, createSystem } from '@iwsdk/core'
 import { Hud } from './hud.ts'
+import { SandboxCore } from './sandbox.ts'
 import { parseSession, tickAt, type Session } from './session.ts'
 import { loadCar } from './twin/car.ts'
 import { TwinRig, type InfoState, type UnitId } from './twin/rig.ts'
@@ -69,6 +70,23 @@ async function main(): Promise<void> {
     return state
   }
 
+  // The decision core in WebAssembly for "try to break it"; the twin still works if it fails to load.
+  const core = await SandboxCore.load('sandbox/lifeline.wasm').catch((e: unknown) => {
+    console.error('sandbox core', e)
+    return null
+  })
+  const runSandbox = (o: Parameters<SandboxCore['run']>[0]): void => {
+    if (!core) return
+    const fresh = session?.header.source !== 'wasm'
+    const s = core.run(o)
+    const keep = fresh ? Number(params.get('t') ?? 0) * 1000 : ms
+    session = s
+    ms = Math.min(keep, s.durationMs)
+    rig.setSession(s)
+    hud.setSession(s)
+    if (fresh) playing = params.get('paused') === null
+  }
+
   const hud = new Hud(
     {
       togglePlay: () => (playing = !playing),
@@ -77,6 +95,7 @@ async function main(): Promise<void> {
       chooseScenario: (id) => void load(id),
       enterXR: (mode) => enterXR(mode),
       select: (id) => rig.select(rig.getSelected() === id ? null : id),
+      ...(core ? { runSandbox } : {}),
     },
     index,
   )
@@ -85,7 +104,8 @@ async function main(): Promise<void> {
     ? await Promise.all([xr.isSessionSupported('immersive-vr').catch(() => false), xr.isSessionSupported('immersive-ar').catch(() => false)])
     : [false, false]
   hud.setXRSupport(vr, ar)
-  await load(params.get('scenario') ?? index[0]?.id ?? '')
+  if (params.get('scenario') === 'sandbox' && core) (document.querySelector('#tabs button.try') as HTMLButtonElement | null)?.click()
+  else await load(params.get('scenario') ?? index[0]?.id ?? '')
   const sel = params.get('select')
   if (sel) rig.select(sel as UnitId)
 

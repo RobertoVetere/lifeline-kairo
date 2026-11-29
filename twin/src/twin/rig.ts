@@ -442,8 +442,9 @@ export class TwinRig {
     const verdict = tick.cls ?? occ
     const occName = OCCUPANTS[verdict] ?? 'Unknown'
     const conf = tick.cls_conf !== undefined ? ` · ${tick.cls_conf} %` : ''
+    const who = this.session?.header.source === 'wasm' ? 'Classifier' : 'QNX classifier'
     this.occLabel.set(
-      verdict === 4 ? `QNX classifier: object${conf}` : `QNX classifier: ${occName.toLowerCase()}${conf}`,
+      verdict === 4 ? `${who}: object${conf}` : `${who}: ${occName.toLowerCase()}${conf}`,
       verdict === 4 ? ['no breathing rhythm', 'not a person: no rescue'] : [`breathing ${(tick.cls_bpm ?? tick.bpm).toFixed(0)}/min`, stage >= 2 ? 'alone in the car: CONFIRMED' : stage === 1 ? 'confirming…' : 'monitoring'],
       verdict === 4 ? '#ffd166' : '#5dffb0',
     )
@@ -515,6 +516,14 @@ export function describe(id: UnitId, t: Tick, s: Session | null, info: InfoState
   const lines = (...xs: string[]) => xs.filter((x) => x.length > 0)
   switch (id) {
     case 'qnx':
+      if (s?.header.source === 'wasm')
+        return lines(
+          `stage    ${STAGES[t.stage] ?? t.stage}`,
+          `decision ${REASONS[t.reason] ?? t.reason}`,
+          `harm in  ${t.mth >= 999 ? '—' : `${t.mth.toFixed(0)} min`}`,
+          'running  core/arbiter.c as WebAssembly, in your browser',
+          'timing   measured only on QNX (see the recorded runs)',
+        )
       return lines(
         `stage    ${STAGES[t.stage] ?? t.stage}`,
         `decision ${REASONS[t.reason] ?? t.reason}`,

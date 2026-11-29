@@ -27,6 +27,7 @@ A real-time rescue arbiter on QNX OS 8.0: when a child is left in a parked car, 
 - The decision core (`core/arbiter.c`) and the classifier (`core/classifier.c`) are plain C with no OS calls. The same code runs on QNX, in the unit tests and in the browser twin.
 - The ECUs keep their own interlocks. For example, the power ECU refuses to start an engine in a closed garage even if commanded.
 - Every session in `sessions/` is a real recording of this chain. All five have 0 deadline misses.
+- The twin's "Try to break it" panel runs the same decision core compiled to WebAssembly (`make -C core wasm`), so anyone can build a situation and watch the real code decide.
 
 Details: [docs/architecture.md](docs/architecture.md), [docs/models.md](docs/models.md), [docs/can.md](docs/can.md).
 
@@ -52,7 +53,7 @@ make -C core hil
 core/build/hil_host ev-street sessions/ev-street.jsonl --speed 20 --hog 300 --calm 700 --crash 900
 ```
 
-Restart the CAN network between scenarios (`tools/can-run.sh`) so the ECUs start from a parked car. On a two-core machine, pin QEMU and Renode to different cores as shown, or the emulators fight for the CPU.
+The ECUs reset themselves when a new scenario starts, so one network can record every scenario. On a two-core machine, pin QEMU and Renode to different cores as shown, or the emulators fight for the CPU.
 
 Scenarios: `ev-street`, `ice-garage`, `ev-low-battery`, `bag-on-seat`, `carer-returns`.
 

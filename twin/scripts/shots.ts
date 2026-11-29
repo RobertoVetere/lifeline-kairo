@@ -20,6 +20,7 @@ const shots: Array<{ name: string; query: string }> = [
   { name: '05-garage', query: 'scenario=ice-garage&t=150&paused&still&select=power' },
   { name: '06-low-battery', query: 'scenario=ev-low-battery&t=60&paused&still&select=power' },
   { name: '07-bag', query: 'scenario=bag-on-seat&t=60&paused&still&select=radar' },
+  { name: '08-sandbox', query: 'scenario=sandbox&t=200&paused&still&select=qnx' },
 ]
 
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })

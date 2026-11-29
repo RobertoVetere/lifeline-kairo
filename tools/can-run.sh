@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Starts the five-ECU CAN FD network in Renode, headless; the gateway link listens on TCP 3456.
-# usage: tools/can-run.sh [renode-binary]   (stop: pkill -f Renode.dll)
+# usage: tools/can-run.sh [renode-binary]   (stop: pkill -f -- "--disable-gui --console")
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 RENODE="${1:-${RENODE:-renode}}"
 make -C "$ROOT/ecu" >/dev/null
-pkill -f Renode.dll 2>/dev/null || true
+pkill -f -- "--disable-gui --console" 2>/dev/null || true
 sleep 1
 (tail -f /dev/null | ${CAN_PIN:+taskset -c $CAN_PIN} "$RENODE" --disable-gui --console \
   -e "\$fw=@$ROOT/ecu/build; include @$ROOT/can/vehicle.resc; start" > "${CAN_LOG:-/tmp/renode.log}" 2>&1 &)

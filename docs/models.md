@@ -31,6 +31,7 @@ a breathing rhythm. The classifier output and its 92 % confidence are part of th
 | Exterior alarm (horn, lights) | 90 s without the carer acknowledging |
 | Emergency call | 10 min without acknowledgement, or harm forecast < 10 min with no climate possible, or no safe climate option once the alarm stage is reached, or cabin ≥ 39 °C |
 | Cooling | cabin > 27 °C or harm forecast < 30 min; continues until 23 °C |
+| Harm forecast | linear extrapolation of the smoothed cabin trend to 40 °C, only from within 20 °C of it (a cold cabin warming up is not a heat risk) |
 | Harm threshold | 40 °C cabin |
 | Engine interlock | never start a combustion engine in a closed garage or with CO > 35 ppm |
 | Energy reserve | 8 % battery kept for the emergency call |
