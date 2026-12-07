@@ -21,7 +21,10 @@ that happen: the engine interlock blocks it, so the CO level stays at background
 
 ## Radar
 The occupant's chest moves 2.5 mm at 32 breaths per minute (child) or 24 (pet); an object sways slowly without
-a breathing rhythm. The classifier output and its 92 % confidence are part of the scenario in this build.
+a breathing rhythm. The rig sends 8 s of micro-motion (64 samples at 8 Hz, 0.05 mm steps) on CAN; the radar ECU
+validates it and QNX's `classifierd` classifies it (`core/classifier.c`): no motion means nobody; no clear
+periodicity (autocorrelation below 0.8) means an object; otherwise the breathing rate separates a child
+(≥ 27 breaths/min) from a pet (≥ 19), and below that a large chest amplitude means an adult.
 
 ## Decision rules (arbiter)
 | Rule | Value |
