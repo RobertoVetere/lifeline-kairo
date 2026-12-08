@@ -13,5 +13,5 @@ Edit decisions:
   the supervisor restarts it (track 81.2 s, video 73.2 s): the gaps before line 05 are set to land "crashes." in
   that silence.
 - The warm resolution of the score (track 155 s, video 147 s) sits under the closing line on results.
-- Voice at -16 LUFS, music bed at -24 LUFS; gentle ducking under the voice (ratio 2, slow attack and release, about 3-4 dB) so it never pumps; fade-out over the last 3 s. `mix.py` renders the audio mix.
+- Voice at -16 LUFS, music bed at -25 LUFS; gentle ducking under the voice (ratio 2, slow attack and release, about 3-4 dB) so it never pumps; fade-out over the last 3 s. `mix.py` renders the audio mix.
 - Total length 2:41 (limit 3:00).
