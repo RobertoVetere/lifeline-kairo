@@ -1,0 +1,86 @@
+[
+ {
+  "line": 1,
+  "file": "01.wav",
+  "start": 0.0,
+  "end": 11.46,
+  "text": "Every year, dozens of children die in hot cars. Most of them were simply forgotten. New cars are learning to detect them. Lifeline decides what to do next."
+ },
+ {
+  "line": 2,
+  "file": "02.wav",
+  "start": 11.46,
+  "end": 30.87,
+  "text": "Lifeline runs on QNX8 here in QEMU. A supervisor starts three processes. The arbiter, woken by a timer pulse every 50 milliseconds at real time priority. A radar classifier called through QNX message passing and a stand -in for the infotainment."
+ },
+ {
+  "line": 3,
+  "file": "03.wav",
+  "start": 30.87,
+  "end": 40.26,
+  "text": "Five microcontrollers on a CAN bus play the car and a test rig plays the physics. It only follows what those controllers actually do."
+ },
+ {
+  "line": 4,
+  "file": "04.wav",
+  "start": 40.26,
+  "end": 55.19,
+  "text": "An electric car in the sun, 35 degrees outside. The radar sees a child breathing. 10 seconds to confirm, then the carer's phone. Cooling starts at once, no answer. Horn and lights."
+ },
+ {
+  "line": 5,
+  "file": "05.wav",
+  "start": 55.19,
+  "end": 67.31,
+  "text": "Now the infotainment floods every CPU and crashes. The supervisor restarts it. The arbiter at priority 60 never misses its 50 millisecond deadline."
+ },
+ {
+  "line": 6,
+  "file": "06.wav",
+  "start": 67.31,
+  "end": 78.34,
+  "text": "10 minutes without an answer. Emergency call. Without Lifeline, this cabin would pass 40 degrees in 13 minutes. Here, it stays at 24."
+ },
+ {
+  "line": 7,
+  "file": "07.wav",
+  "start": 78.34,
+  "end": 93.72,
+  "text": "A petrol car in a closed garage. Air conditioning would mean running the engine and carbon monoxide. Lifeline refuses. So would the power controller on its own. Fan, windows, and an emergency call straight away."
+ },
+ {
+  "line": 8,
+  "file": "08.wav",
+  "start": 93.72,
+  "end": 101.32,
+  "text": "14 % battery. Economy climate, so it lasts. And a reserve that is always kept for the emergency call."
+ },
+ {
+  "line": 9,
+  "file": "09.wav",
+  "start": 101.32,
+  "end": 111.89,
+  "text": "Mid -rescue, the radar controller dies. The gateway notices in half a second and Lifeline fails safe. The child is assumed to still be inside."
+ },
+ {
+  "line": 10,
+  "file": "10.wav",
+  "start": 111.89,
+  "end": 121.29,
+  "text": "And you can try to break it yourself. This is the same C code that ran on QNX compiled to WebAssembly deciding in your browser."
+ },
+ {
+  "line": 11,
+  "file": "11.wav",
+  "start": 121.29,
+  "end": 135.73,
+  "text": "Six scenarios, over 9 ,000 decisions. Zero missed deadlines. Timer pulses, priority inheritance, a supervisor, and strict priorities. The rescue never waits for the rest of the car."
+ },
+ {
+  "line": 12,
+  "file": "12.wav",
+  "start": 135.73,
+  "end": 136.908,
+  "text": "Lifeline."
+ }
+]
