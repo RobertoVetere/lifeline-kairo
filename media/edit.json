@@ -1,0 +1,95 @@
+{
+ "music": {
+  "file": "media/music/lifeline.mp3",
+  "track_offset_s": 8.0,
+  "fade_out_from_video_s": 158.3,
+  "duck_under_voice_db": -14
+ },
+ "video_length_s": 161.3,
+ "lines": [
+  {
+   "line": 1,
+   "file": "01.wav",
+   "video_start": 0.0,
+   "video_end": 11.46,
+   "text": "Every year, dozens of children die in hot cars. Most of them were simply forgotten. New cars are learning to detect them. Lifeline decides what to do next."
+  },
+  {
+   "line": 2,
+   "file": "02.wav",
+   "video_start": 14.64,
+   "video_end": 34.05,
+   "text": "Lifeline runs on QNX8 here in QEMU. A supervisor starts three processes. The arbiter, woken by a timer pulse every 50 milliseconds at real time priority. A radar classifier called through QNX message passing and a stand -in for the infotainment."
+  },
+  {
+   "line": 3,
+   "file": "03.wav",
+   "video_start": 37.24,
+   "video_end": 46.63,
+   "text": "Five microcontrollers on a CAN bus play the car and a test rig plays the physics. It only follows what those controllers actually do."
+  },
+  {
+   "line": 4,
+   "file": "04.wav",
+   "video_start": 49.81,
+   "video_end": 64.75,
+   "text": "An electric car in the sun, 35 degrees outside. The radar sees a child breathing. 10 seconds to confirm, then the carer's phone. Cooling starts at once, no answer. Horn and lights."
+  },
+  {
+   "line": 5,
+   "file": "05.wav",
+   "video_start": 67.93,
+   "video_end": 80.05,
+   "text": "Now the infotainment floods every CPU and crashes. The supervisor restarts it. The arbiter at priority 60 never misses its 50 millisecond deadline."
+  },
+  {
+   "line": 6,
+   "file": "06.wav",
+   "video_start": 81.25,
+   "video_end": 92.28,
+   "text": "10 minutes without an answer. Emergency call. Without Lifeline, this cabin would pass 40 degrees in 13 minutes. Here, it stays at 24."
+  },
+  {
+   "line": 7,
+   "file": "07.wav",
+   "video_start": 93.48,
+   "video_end": 108.86,
+   "text": "A petrol car in a closed garage. Air conditioning would mean running the engine and carbon monoxide. Lifeline refuses. So would the power controller on its own. Fan, windows, and an emergency call straight away."
+  },
+  {
+   "line": 8,
+   "file": "08.wav",
+   "video_start": 110.06,
+   "video_end": 117.66,
+   "text": "14 % battery. Economy climate, so it lasts. And a reserve that is always kept for the emergency call."
+  },
+  {
+   "line": 9,
+   "file": "09.wav",
+   "video_start": 118.86,
+   "video_end": 129.43,
+   "text": "Mid -rescue, the radar controller dies. The gateway notices in half a second and Lifeline fails safe. The child is assumed to still be inside."
+  },
+  {
+   "line": 10,
+   "file": "10.wav",
+   "video_start": 130.63,
+   "video_end": 140.03,
+   "text": "And you can try to break it yourself. This is the same C code that ran on QNX compiled to WebAssembly deciding in your browser."
+  },
+  {
+   "line": 11,
+   "file": "11.wav",
+   "video_start": 141.23,
+   "video_end": 155.67,
+   "text": "Six scenarios, over 9 ,000 decisions. Zero missed deadlines. Timer pulses, priority inheritance, a supervisor, and strict priorities. The rescue never waits for the rest of the car."
+  },
+  {
+   "line": 12,
+   "file": "12.wav",
+   "video_start": 157.67,
+   "video_end": 158.85,
+   "text": "Lifeline."
+  }
+ ]
+}
