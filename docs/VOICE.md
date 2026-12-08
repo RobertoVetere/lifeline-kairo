@@ -23,3 +23,9 @@ MP3 44.1 kHz 192 kbps.
 | 10 | Try to break it | And you can try to break it yourself. This is the same C code that ran on Q-N-X, compiled to WebAssembly, deciding in your browser. |
 | 11 | results + architecture | Six scenarios. Over nine thousand decisions. Zero missed deadlines. Timer pulses, priority inheritance, a supervisor, and strict priorities: the rescue never waits for the rest of the car. |
 | 12 | title card | [warm] Lifeline. |
+
+## Single take (what was actually recorded)
+
+The narration may arrive as one file per video (`lifeline.mp3`, `plastica.mp3`), generated with Multilingual v2
+and a `<break time="2.0s" />` between lines. Split it back into the numbered lines with
+`ffmpeg -i <file> -af silencedetect=noise=-40dB:d=1.5 -f null -` (each 2 s break marks the end of a line).
