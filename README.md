@@ -148,7 +148,7 @@ cd twin && npm install && npm run dev
 | QNX version | QNX OS 8.0, QNX SDP 8.0 (free non-commercial licence, [QNX Everywhere](https://qnx.software/en/developers/get-started/qnx-everywhere)) |
 | Target | x86_64 QNX image in QEMU, built with `mkqnximage --type=qemu` (`tools/qnx-image.sh`); KVM used when `/dev/kvm` is available. `make -C qnx ARCH=aarch64le` builds for a Raspberry Pi |
 | Toolchain | `qcc -Vgcc_ntox86_64` (or `-Vgcc_ntoaarch64le`) from the SDP, C11 (`-std=gnu11 -Wall -Wextra -Werror`) |
-| Vehicle network | Renode 1.15+, `arm-none-eabi-gcc` for the ECU firmware (prebuilt ELFs are in `ecu/build/`) |
+| Vehicle network | Renode 1.16+ (1.15 has no FDCAN on the STM32L552), `arm-none-eabi-gcc` for the ECU firmware (prebuilt ELFs are in `ecu/build/`) |
 | Host | Linux, a C compiler, QEMU, Node ≥ 22 for the twin |
 
 ```bash
