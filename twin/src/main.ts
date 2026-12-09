@@ -215,6 +215,52 @@ async function main(): Promise<void> {
     }
   }
   world.registerSystem(TwinSystem)
+
+  // Frame-by-frame capture for the demo video (?capture): the renderer drives the clock and the camera.
+  if (params.has('capture')) {
+    controls.enabled = false
+    controls.enableDamping = false
+    controls.autoRotate = false
+    const cursor = document.createElement('div')
+    cursor.style.cssText =
+      'position:fixed;z-index:99;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;border:2px solid #fff;' +
+      'background:rgba(255,255,255,0.18);box-shadow:0 0 14px rgba(0,0,0,0.6);pointer-events:none;display:none;transition:none'
+    document.body.append(cursor)
+    const capture = {
+      setMs: (t: number) => (ms = Math.max(0, Math.min(t, session?.durationMs ?? 0))),
+      setPlaying: (p: boolean) => (playing = p),
+      setSpeed: (x: number) => (speed = x),
+      select: (id: UnitId | null) => rig.select(id),
+      load: (id: string) => load(id),
+      setCamera: (pos: number[], target: number[], fov: number) => {
+        world.camera.position.set(pos[0] ?? 0, pos[1] ?? 0, pos[2] ?? 0)
+        controls.target.set(target[0] ?? 0, target[1] ?? 0, target[2] ?? 0)
+        const cam = world.camera as THREE.PerspectiveCamera
+        if (cam.fov !== fov) {
+          cam.fov = fov
+          cam.updateProjectionMatrix()
+        }
+        world.camera.lookAt(controls.target)
+      },
+      unitCenter: (id: UnitId) => {
+        const m = rig.pickables().find((o) => o.userData.unit === id)
+        if (!m) return null
+        const c = new THREE.Box3().setFromObject(m).getCenter(new THREE.Vector3())
+        return [c.x, c.y, c.z]
+      },
+      hud: (on: boolean) => document.body.classList.toggle('no-hud', !on),
+      cursor: (x: number, y: number, show: boolean, down: boolean) => {
+        cursor.style.display = show ? 'block' : 'none'
+        cursor.style.left = `${x}px`
+        cursor.style.top = `${y}px`
+        cursor.style.transform = down ? 'scale(0.75)' : 'none'
+      },
+    }
+    const style = document.createElement('style')
+    style.textContent = 'body.no-hud .hud, body.no-hud .panel, body.no-hud #timeline, body.no-hud #note { display: none !important; }'
+    document.head.append(style)
+    ;(window as unknown as { __capture: typeof capture }).__capture = capture
+  }
   document.body.dataset.ready = '1'
 }
 

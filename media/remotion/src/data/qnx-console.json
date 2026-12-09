@@ -1,0 +1,130 @@
+[
+{
+"t": 0.173,
+"line": ""
+},
+{
+"t": 0.173,
+"line": "non UEFI or UEFI+CSM boot"
+},
+{
+"t": 0.184,
+"line": "ACPI table not found (0x4746434d)"
+},
+{
+"t": 0.204,
+"line": "System behaves poorly without PCID support."
+},
+{
+"t": 0.224,
+"line": "overriding mask for controller 2, vector_base 0"
+},
+{
+"t": 0.439,
+"line": "---> Starting slogger2"
+},
+{
+"t": 0.51,
+"line": "---> Starting PCI Services"
+},
+{
+"t": 0.734,
+"line": "\u0011---> Starting fsevmgr"
+},
+{
+"t": 0.836,
+"line": "# ---> Starting devb"
+},
+{
+"t": 1.346,
+"line": "---> Mounting file systems"
+},
+{
+"t": 1.346,
+"line": "Path=0 - Intel 82371SB"
+},
+{
+"t": 1.346,
+"line": " target=0 lun=0     Direct-Access(0) -          QEMU HARDDISK    Rev: 2.5+"
+},
+{
+"t": 1.346,
+"line": "Path=1 - Intel 82371SB"
+},
+{
+"t": 1.346,
+"line": " target=0 lun=0            CD-ROM(5) - QEMU     QEMU DVD-ROM     Rev: 2.5+"
+},
+{
+"t": 1.387,
+"line": "---> Mounting file systems"
+},
+{
+"t": 1.834,
+"line": "---> Starting Networking"
+},
+{
+"t": 3.151,
+"line": "---> Starting sshd"
+},
+{
+"t": 4.053,
+"line": "Memory fault (core dumped) "
+},
+{
+"t": 4.083,
+"line": "---> Starting misc"
+},
+{
+"t": 4.266,
+"line": "---> Starting Lifeline"
+},
+{
+"t": 4.327,
+"line": "lifelined: started classifierd (pid 290836)"
+},
+{
+"t": 4.348,
+"line": "lifelined: started arbiterd (pid 290837)"
+},
+{
+"t": 4.389,
+"line": "classifierd: serving /dev/name/local/lifeline-classifier"
+},
+{
+"t": 4.389,
+"line": "lifelined: started infotainmentd (pid 290838)"
+},
+{
+"t": 4.45,
+"line": "arbiterd: running at priority 60, period 50 ms, reporting to 10.0.2.2:5101"
+},
+{
+"t": 4.47,
+"line": "infotainmentd: up at priority 20 with 2 worker threads"
+},
+{
+"t": 4.511,
+"line": ""
+},
+{
+"t": 4.511,
+"line": "To exit QEMU, type <ctrl>a x"
+},
+{
+"t": 4.511,
+"line": ""
+},
+{
+"t": 4.694,
+"line": "\u001b[?7hProcess count:25"
+},
+{
+"t": 4.714,
+"line": "Startup complete"
+},
+{
+"t": 4.755,
+"line": "QNX lifeline 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64"
+}
+]

@@ -16,3 +16,9 @@ twin/dist/
 twin/shots/
 twin/public/sessions/
 codelab/build/
+
+# Demo video build products and tools
+media/remotion/node_modules/
+media/remotion/out/
+media/remotion/public/fonts/
+media/render/node_modules

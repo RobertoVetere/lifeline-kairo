@@ -1,0 +1,16 @@
+{
+ "note": "Clips in order on the edit.json timeline (video seconds). Twin shots come from frames.mjs + shots.mjs, the rest from ../remotion.",
+ "segments": [
+  {"clip": "open.mp4", "overlay": "opening.mov", "start": 0.0, "end": 14.64, "fade_out": 0.25},
+  {"clip": "qnx-boot.mp4", "start": 14.64, "end": 37.24, "fade_in": 0.25, "fade_out": 0.2},
+  {"clip": "can-bus.mp4", "start": 37.24, "end": 48.8, "fade_in": 0.2, "fade_out": 0.25},
+  {"clip": "ev.mp4", "start": 48.8, "end": 80.6, "fade_in": 0.3, "fade_out": 0.12},
+  {"clip": "ecall.mp4", "start": 80.6, "end": 92.9, "fade_in": 0.12, "fade_out": 0.15},
+  {"clip": "garage.mp4", "start": 92.9, "end": 109.5, "fade_in": 0.15, "fade_out": 0.12},
+  {"clip": "battery.mp4", "start": 109.5, "end": 118.3, "fade_in": 0.12, "fade_out": 0.12},
+  {"clip": "radar.mp4", "start": 118.3, "end": 130.0, "fade_in": 0.12, "fade_out": 0.12},
+  {"clip": "sandbox.mp4", "start": 130.0, "end": 140.6, "fade_in": 0.12, "fade_out": 0.3},
+  {"clip": "results.mp4", "start": 140.6, "end": 157.2, "fade_in": 0.3, "fade_out": 0.25},
+  {"clip": "end-card.mp4", "start": 157.2, "end": 161.3, "fade_in": 0.25}
+ ]
+}
