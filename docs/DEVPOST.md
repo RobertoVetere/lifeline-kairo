@@ -4,6 +4,8 @@ Category: **Automotive & Mobility**. Bonus prizes: **Best Codelab / Tutorial** (
 `https://github.com/RobertoVetere/lifeline-kairo/blob/main/docs/CODELAB.md`) and **Best use of QNX-specific
 Technologies** (no extra entry needed).
 
+Links: live twin [https://lifeline-kairo.vercel.app/](https://lifeline-kairo.vercel.app/) · code [github.com/RobertoVetere/lifeline-kairo](https://github.com/RobertoVetere/lifeline-kairo) · video `media/lifeline-demo.mp4`
+
 ## Tagline (one line)
 
 When a child is left in a hot car, Lifeline decides how to rescue them safely with what the car has, every 50 ms on QNX, even while the rest of the car's software crashes.

@@ -6,6 +6,8 @@ car's software crashes.**
 
 ![Lifeline digital twin: petrol car in a closed garage. QNX blocks the engine, ventilates and calls 112](docs/img/garage.png)
 
+**Live twin:** [lifeline-kairo.vercel.app](https://lifeline-kairo.vercel.app/) · **Demo video:** [`media/lifeline-demo.mp4`](media/lifeline-demo.mp4)
+
 > Research prototype built for the QNX Global Hackathon 2026 (category: Automotive & Mobility). It is not an
 > automotive or medical safety device.
 
@@ -124,7 +126,7 @@ flowchart TB
 
 ## Try it
 
-**In the browser, no QNX needed.** The digital twin replays the recorded sessions: X-ray car, the CAN harness
+**In the browser, no QNX needed:** [lifeline-kairo.vercel.app](https://lifeline-kairo.vercel.app/). The digital twin replays the recorded sessions: X-ray car, the CAN harness
 with live traffic, a timeline you can pause and scrub, and an inspector for every unit down to its last CAN
 frame. The "Try to break it" panel runs the real decision core, compiled to WebAssembly, on any situation you
 build. The same twin runs in AR and VR on Meta Quest (Meta IWSDK), with the car at real size in the room.
