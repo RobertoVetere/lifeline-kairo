@@ -8,6 +8,25 @@ car's software crashes.**
 
 **Live twin:** [lifeline-kairo.vercel.app](https://lifeline-kairo.vercel.app/) · **Demo video:** [`media/lifeline-demo.mp4`](media/lifeline-demo.mp4)
 
+## Where to check
+
+Every claim, where it appears in the [demo video](media/lifeline-demo.mp4) and where to verify it in this repository.
+
+| Claim | Video | Repository |
+|---|---|---|
+| Runs on QNX OS 8.0: the real boot of our image, the four processes start | 0:15–0:37 | `tools/qnx-image.sh` (mkqnximage), `qnx/Makefile` (qcc), `qnx/lifelined.c` |
+| A real vehicle network: five STM32 ECUs on CAN FD, physics driven only by what they do | 0:37–0:49 | `ecu/main.c`, `ecu/canmap.h`, `can/vehicle.resc`, `core/hil_host.c` |
+| Detection, carer warning, cooling, exterior alarm | 0:49–1:08 | `core/arbiter.c`, `sessions/ev-street.jsonl` |
+| The infotainment floods every CPU and crashes; the arbiter keeps its 50 ms deadline | 1:08–1:20 | `qnx/infotainmentd.c`; `qnx/arbiterd.c` (timer pulse, `SCHED_FIFO` 60, `ClockCycles()`); fields `misses` and `worst_late_us` in `sessions/*.jsonl` |
+| Emergency call; 24 °C instead of 40 °C after 13 min | 1:20–1:33 | [Results](#results); baseline from `core/sim.c` |
+| No engine in a closed garage, refused by two independent layers | 1:33–1:49 | interlocks in `core/arbiter.c`; the power ECU's own check in `ecu/main.c`; `sessions/ice-garage.jsonl` |
+| Low battery: economy climate, 8 % kept for the emergency call | 1:49–1:58 | thresholds in `core/arbiter.h`; `sessions/ev-low-battery.jsonl` |
+| The radar ECU dies; detected in 500 ms, rescue continues fail-safe | 1:58–2:10 | `LL_F_RADAR_LOST` in `ecu/main.c`, `LL_R_SENSOR_LOST` in `core/arbiter.c`, `sessions/radar-fault.jsonl` |
+| The same C core decides in the browser (WebAssembly) | 2:10–2:20 | `core/wasm.c`, `twin/src/sandbox.ts`, [live twin](https://lifeline-kairo.vercel.app/) |
+| 9,152 decisions, 0 missed deadlines | 2:20–2:37 | [Results](#results); one JSON line per decision in `sessions/` |
+| Decision core and classifier tests | | `make -C core test` (`core/test_arbiter.c`) |
+| The technique, step by step | | [docs/CODELAB.md](docs/CODELAB.md), code in `codelab/` |
+
 > Research prototype built for the QNX Global Hackathon 2026 (category: Automotive & Mobility). It is not an
 > automotive or medical safety device.
 
